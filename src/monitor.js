@@ -239,8 +239,8 @@ function machine() {
 }
 
 function display(model) {
-  const map = paint(960, 705, () => {}),
-    p = map.image.getContext('2d');
+  // Dos texturas reutilizables. El barrido se calcula en la GPU sobre el cristal curvo.
+  const maps = [0, 1].map(() => paint(960, 705, () => {}));
   const home = wallpaper();
   const pane = new T.PlaneGeometry(3.1, 2.27, 40, 28);
   const pos = pane.attributes.position;
@@ -249,10 +249,49 @@ function display(model) {
       y = pos.getY(i) / 1.135;
     pos.setZ(i, 0.11 * (1 - x * x) * (1 - y * y));
   }
-  const face = new T.Mesh(pane, new T.MeshBasicMaterial({ map, transparent: true }));
+  const uniforms = {
+    outgoing: { value: maps[0] },
+    incoming: { value: maps[1] },
+    progress: { value: 1 },
+    direction: { value: 1 },
+  };
+  const face = new T.Mesh(
+    pane,
+    new T.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      vertexShader: `
+      varying vec2 point;
+      void main(){
+        point = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+      }`,
+      fragmentShader: `
+      varying vec2 point;
+      uniform sampler2D outgoing, incoming;
+      uniform float progress, direction;
+      void main(){
+        float t = smoothstep(0., 1., progress);
+        float arc = (point.x - .5) * direction + .14 * (point.y - .5);
+        float edge = (t - .5) * 1.65 - arc;
+        float fade = smoothstep(-.22, .22, edge);
+        vec2 centered = point - .5;
+        vec4 a = texture2D(outgoing, .5 + centered * (1. - .085 * t));
+        vec4 b = texture2D(incoming, .5 + centered * (.91 + .09 * t));
+        vec3 rgb = mix(a.rgb, b.rgb, fade);
+        float glow = 1. - smoothstep(0., .17, abs(edge));
+        rgb += vec3(.075,.13,.19) * glow * sin(3.14159*t);
+        // El contorno del cristal permanece fijo durante el acercamiento.
+        float mask = texture2D(incoming,point).a;
+        gl_FragColor = vec4(rgb,mask);
+        #include <colorspace_fragment>
+      }`,
+    }),
+  );
   face.position.set(0, 2.168, 1.495);
   model.add(face);
-  return (image) => {
+  function drawImage(map, image) {
+    const p = map.image.getContext('2d');
     p.clearRect(0, 0, 960, 705);
     p.save();
     p.beginPath();
@@ -275,10 +314,31 @@ function display(model) {
     p.fillRect(0, 0, 960, 705);
     p.restore();
     map.needsUpdate = true;
+  }
+  drawImage(maps[1], null);
+  uniforms.outgoing.value = maps[1];
+  let start = 0;
+  return {
+    show(image, direction, instant) {
+      // Si se pulsa varias veces, continuar desde la imagen más visible.
+      const current = uniforms.progress.value < 0.5 ? uniforms.outgoing.value : uniforms.incoming.value;
+      const next = current === maps[0] ? maps[1] : maps[0];
+      drawImage(next, image);
+      uniforms.outgoing.value = current;
+      uniforms.incoming.value = next;
+      uniforms.direction.value = direction;
+      uniforms.progress.value = instant ? 1 : 0;
+      start = performance.now();
+    },
+    frame(now, instant) {
+      if (uniforms.progress.value === 1) return false;
+      uniforms.progress.value = instant ? 1 : T.MathUtils.clamp((now - start) / 790, 0, 1);
+      return uniforms.progress.value < 1;
+    },
   };
 }
 
-export function mount(canvas, onTap) {
+export function mount(canvas, nextScreen) {
   const scene = new T.Scene();
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -295,7 +355,6 @@ export function mount(canvas, onTap) {
   model.position.set(0, -1.674, -0.55);
   pivot.add(model);
   const screen = display(model);
-  screen(null);
   scene.add(new T.HemisphereLight(0xfffaff, 0xdce3ff, 1.84));
   const key = new T.DirectionalLight(0xfff7ef, 1.88);
   key.position.set(-3, 7, 5);
@@ -326,12 +385,13 @@ export function mount(canvas, onTap) {
     yaw += (yawTo - yaw) * k;
     pitch += (pitchTo - pitch) * k;
     pivot.rotation.set(pitch, yaw, 0, 'XYZ');
+    const switching = screen.frame(t, reduce.matches);
     renderer.render(scene, camera);
     if (first) {
       canvas.closest('.studio').classList.add('ready');
       first = false;
     }
-    if (Math.abs(yawTo - yaw) + Math.abs(pitchTo - pitch) > 0.0005) wake();
+    if (switching || Math.abs(yawTo - yaw) + Math.abs(pitchTo - pitch) > 0.0005) wake();
   }
   function size() {
     const w = canvas.clientWidth,
@@ -400,8 +460,7 @@ export function mount(canvas, onTap) {
     if (!drag) return;
     const tap = !drag.moved;
     drag = null;
-    if (tap) onTap();
-    else timer = setTimeout(home, 1700);
+    if (!tap) timer = setTimeout(home, 1700);
   };
   canvas.onlostpointercapture = () => {
     if (drag) {
@@ -412,7 +471,7 @@ export function mount(canvas, onTap) {
   canvas.onkeydown = (e) => {
     if (['ArrowLeft', 'ArrowRight', 'Home', 'Enter', ' '].includes(e.key)) {
       e.preventDefault();
-      if (e.key === 'Enter' || e.key === ' ') onTap();
+      if (e.key === 'Enter' || e.key === ' ') nextScreen();
       else if (e.key === 'Home') home();
       else {
         yawTo += e.key === 'ArrowLeft' ? -0.4 : 0.4;
@@ -421,8 +480,9 @@ export function mount(canvas, onTap) {
     }
   };
   canvas.onblur = home;
-  return (image) => {
-    screen(image);
-    home();
+  return (image, direction, manual) => {
+    screen.show(image, direction, reduce.matches);
+    if (manual) home();
+    else wake();
   };
 }

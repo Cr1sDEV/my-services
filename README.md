@@ -16,7 +16,9 @@ El visitante puede copiar la solicitud, imprimirla, guardarla como PDF desde el 
 
 ## Computador interactivo
 
-El modelo se genera con Three.js en `src/monitor.js` y el paisaje en píxeles en `src/desktop.js`. Arrastra para girar. Usa las flechas para rotar, Inicio para centrar y Enter para cambiar la pantalla. Al pulsar el nombre del proyecto se abre la demo. El render se detiene en reposo y cuando sale de la pantalla. Sin WebGL se usa una imagen del modelo y se mantiene el enlace a la galería.
+El modelo se genera con Three.js en `src/monitor.js` y el paisaje en píxeles en `src/desktop.js`. Después del saludo, la pantalla recorre las diez vistas previas de `screens` en `main.js` cada seis segundos. Cada imagen se guarda en `assets/<id>-screen.webp`. Al tocar, mover el mouse o arrastrar el computador, el ciclo se pausa. El intervalo completo vuelve a contar al soltar o dejar de mover el mouse. El botón de pausa permite detenerlo hasta volver a pulsarlo. Si el dispositivo tiene activada la reducción de movimiento, el ciclo comienza en pausa y los cambios son instantáneos.
+
+Arrastra para girar. Usa las flechas para rotar, Inicio para centrar y Enter para cambiar la pantalla. Al pulsar el nombre del proyecto se abre la demo. El render se detiene en reposo y cuando sale de la pantalla. Sin WebGL se usa una imagen del modelo y se mantiene el enlace a la galería.
 
 El módulo compilado está incluido para que Pages pueda servir el sitio directamente. Para recompilarlo después de modificar `src/`, ejecuta en la raíz
 

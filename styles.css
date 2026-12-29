@@ -352,7 +352,8 @@ h1 em {
   position: relative;
   width: max-content;
   justify-content: center;
-  gap: 15px;
+  gap: clamp(6px, 1vw, 15px);
+  max-width: 100%;
   margin: 6px auto 0;
   min-height: 44px;
 }
@@ -367,7 +368,8 @@ h1 em {
   gap: 5px;
 }
 .controls .prev,
-.controls .next {
+.controls .next,
+.controls .playback {
   width: 44px;
   border-radius: 50%;
   border: 1px solid #c9cbd3;
@@ -379,9 +381,35 @@ h1 em {
   width: 18px;
   height: 18px;
 }
+.controls > button {
+  flex: none;
+}
+.controls .playback {
+  position: relative;
+  background: #eef0ff;
+  color: var(--blue);
+  border-color: #c5ceff;
+}
+.playback .dial {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  transform: rotate(-90deg);
+  color: var(--blue);
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  pointer-events: none;
+}
+.playback path {
+  stroke-width: 2.6;
+}
 #preview {
+  display: grid;
+  align-items: center;
+  width: 174px;
+  min-width: 0;
   text-align: center;
-  min-width: 97px;
+  line-height: 1.16;
 }
 #preview a {
   justify-content: center;

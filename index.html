@@ -42,8 +42,8 @@
     <link rel="icon" href="./assets/mark.svg" />
     <link rel="preload" href="./assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css" />
-    <script type="module" src="./main.js"></script>
+    <link rel="stylesheet" href="./styles.css?v=monitor-2" />
+    <script type="module" src="./main.js?v=monitor-2"></script>
   </head>
   <body data-craft-page data-craft-preset="estudio">
     <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -117,7 +117,7 @@
               <canvas
                 tabindex="0"
                 role="button"
-                aria-label="Computador 3D. Arrastra o usa las flechas para girar. Pulsa Inicio para centrar y Enter para cambiar de pantalla."
+                aria-label="Computador 3D. Toca para pausar momentáneamente. Arrastra o usa las flechas para girar. Pulsa Inicio para centrar y Enter para cambiar de pantalla."
               ></canvas>
             </div>
             <div class="hint" aria-hidden="true">
@@ -128,9 +128,15 @@
               <button class="prev" aria-label="Pantalla anterior">
                 <svg class="back"><use href="#arrow" /></svg>
               </button>
-              <span aria-live="polite" id="preview"><button id="start">Ver demos</button></span>
+              <span aria-live="off" id="preview"><button id="start">Ver demos</button></span>
               <button class="next" aria-label="Pantalla siguiente">
                 <svg><use href="#arrow" /></svg>
+              </button>
+              <button class="playback" aria-label="Pausar demos">
+                <svg class="dial" viewBox="0 0 44 44" aria-hidden="true">
+                  <circle cx="22" cy="22" r="21" pathLength="100"/>
+                </svg>
+                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12M13 4v12"/></svg>
               </button>
             </div>
           </div>
