@@ -3,6 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>@view-transition { navigation: auto; }</style>
+    <script>
+      // Mostrar la última pantalla mientras se reconstruye WebGL al volver con Atrás.
+      const savedDemo = history.state?.monitorDemo;
+      const fromDemo = window.navigation?.activation?.from?.url;
+      if (savedDemo && (!fromDemo || new URL(fromDemo).pathname === savedDemo.path) && /^[a-z]+$/.test(savedDemo.id) &&
+          performance.getEntriesByType('navigation')[0]?.type === 'back_forward' &&
+          !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const root = document.documentElement;
+        root.style.setProperty('--demo-image', 'url("./assets/' + savedDemo.id + '-screen.webp")');
+        root.classList.add('demo-cover');
+        setTimeout(() => root.classList.remove('demo-cover'), 5000);
+      }
+    </script>
     <title>Cr1sDEV · Páginas web a medida en Chile | Cristóbal Soto</title>
     <meta
       name="description"
@@ -42,8 +56,8 @@
     <link rel="icon" href="./assets/mark.svg" />
     <link rel="preload" href="./assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=monitor-2" />
-    <script type="module" src="./main.js?v=monitor-2"></script>
+    <link rel="stylesheet" href="./styles.css?v=monitor-3" />
+    <script type="module" src="./main.js?v=monitor-3"></script>
   </head>
   <body data-craft-page data-craft-preset="estudio">
     <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -242,7 +256,7 @@
               <h2 id="work-title">Pruébalo <em>tú mismo.</em></h2>
             </div>
             <a class="more" href="https://cr1sdev.github.io/Demos-Web/" target="_blank" rel="noopener"
-              >Ver las 10 demos <svg><use href="#out" /></svg
+              >Ver las 9 demos <svg><use href="#out" /></svg
             ></a>
           </div>
           <div class="tabs" role="group" aria-label="Proyectos por tipo">

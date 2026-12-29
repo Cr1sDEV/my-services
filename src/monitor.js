@@ -319,6 +319,7 @@ function display(model) {
   uniforms.outgoing.value = maps[1];
   let start = 0;
   return {
+    center: (target) => face.getWorldPosition(target),
     show(image, direction, instant) {
       // Si se pulsa varias veces, continuar desde la imagen más visible.
       const current = uniforms.progress.value < 0.5 ? uniforms.outgoing.value : uniforms.incoming.value;
@@ -371,15 +372,16 @@ export function mount(canvas, nextScreen) {
     timer,
     frame,
     drag,
+    travelling = false,
     shown = true,
     first = true,
     last = 0;
   function wake() {
-    if (shown && !document.hidden && !frame) frame = requestAnimationFrame(draw);
+    if (!travelling && shown && !document.hidden && !frame) frame = requestAnimationFrame(draw);
   }
   function draw(t) {
     frame = 0;
-    if (!shown || document.hidden) return;
+    if (travelling || !shown || document.hidden) return;
     const k = reduce.matches ? 1 : 1 - Math.exp(-Math.min(t - last, 70) / 78);
     last = t;
     yaw += (yawTo - yaw) * k;
@@ -397,6 +399,11 @@ export function mount(canvas, nextScreen) {
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
+    if (travelling) {
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6, 1720 / Math.max(w, h)));
+      renderer.setSize(w, h, false);
+      return;
+    }
     const width = Math.max(6.54, (5.51 * w) / h);
     camera.left = -width / 2;
     camera.right = width / 2;
@@ -480,9 +487,61 @@ export function mount(canvas, nextScreen) {
     }
   };
   canvas.onblur = home;
-  return (image, direction, manual) => {
-    screen.show(image, direction, reduce.matches);
-    if (manual) home();
-    else wake();
+  const machineBox = canvas.parentElement;
+  // Rotar el modelo y desplazar la cámara por separado mantiene el centro del
+  // cristal en la trayectoria incluso si el computador estaba girado.
+  const glass = new T.Vector3();
+  let startYaw, startPitch;
+  function pose(progress) {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    const box = machineBox.getBoundingClientRect();
+    if (!w || !h || !box.width || !box.height) return;
+    const align = T.MathUtils.smoothstep(progress, 0, 0.78);
+    pivot.rotation.set(startPitch * (1 - align), startYaw * (1 - align), 0, 'XYZ');
+    screen.center(glass);
+    const unit = Math.max(6.54 / box.width, 5.51 / box.height);
+    const endUnit = Math.min(3.1 / w, 2.27 / h) / 1.09;
+    const scale = unit * Math.pow(endUnit / unit, progress);
+    const dx = box.left + box.width / 2 - w / 2;
+    const dy = h / 2 - box.top - box.height / 2;
+    const pan = 1 - T.MathUtils.smoothstep(progress, 0, 0.85);
+    camera.position.x = glass.x - (dx + glass.x / unit) * pan * scale;
+    camera.position.y = glass.y - (dy + glass.y / unit) * pan * scale;
+    camera.right = (w * scale) / 2;
+    camera.left = -camera.right;
+    camera.top = (h * scale) / 2;
+    camera.bottom = -camera.top;
+    camera.updateProjectionMatrix();
+    screen.frame(performance.now(), reduce.matches);
+    renderer.render(scene, camera);
+    return endUnit / scale;
+  }
+  return {
+    show(image, direction, manual, instant = false) {
+      screen.show(image, direction, instant || reduce.matches);
+      if (manual) home();
+      else wake();
+    },
+    begin() {
+      travelling = true;
+      clearTimeout(timer);
+      drag = null;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      startYaw = Math.atan2(Math.sin(yaw), Math.cos(yaw));
+      startPitch = pitch;
+      size();
+    },
+    pose,
+    finish() {
+      travelling = false;
+      camera.position.x = camera.position.y = 0;
+      yaw = yawTo = base;
+      pitch = pitchTo = 0.285;
+      pivot.rotation.set(pitch, yaw, 0, 'XYZ');
+      size();
+      renderer.render(scene, camera);
+    },
   };
 }

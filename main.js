@@ -1,3 +1,4 @@
+import { connectDemos } from './journey.js?v=1';
 import { setUpQuote } from './quote.js';
 
 const $ = (s) => document.querySelector(s);
@@ -48,12 +49,6 @@ const demos = [
     base + 'espacio-alma-curico/',
     'Explora los tratamientos, elige una zona de depilación y consulta la agenda.',
   ],
-  [
-    'surco',
-    'SURCO',
-    base + 'surco-valdivia/',
-    'Revisa los materiales de una parka en 3D y compara tallas antes de elegir.',
-  ],
   ['rosa', 'Fuego Rosa', base + 'fuego-rosa/', 'Prueba tonos y elige tus favoritos.'],
 ];
 const apps = [
@@ -79,10 +74,10 @@ const apps = [
 function gallery(group) {
   const grid = $('#gallery');
   grid.classList.toggle('apps', group === 'apps');
-  grid.innerHTML = (group === 'sites' ? demos.slice(0, 3) : apps)
+  grid.innerHTML = (group === 'sites' ? demos : apps)
     .map(
       ([id, title, link, summary]) =>
-        `<a href="${link}" target="_blank" class="card" rel="noopener">
+        `<a href="${link}" ${group === 'sites' ? `data-demo="${id}"` : 'target="_blank"'} class="card" rel="noopener">
  <div class="cover"><img src="./assets/${id}.webp" width="760" height="515" alt="" loading="lazy"></div>
  <div class="card-title"><h3>${title}</h3>${out}</div><p>${summary}</p></a>`,
     )
@@ -121,8 +116,8 @@ async function computer() {
   if (!canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' }))
     throw new Error('WebGL no disponible');
 
-  const { mount } = await import('./assets/monitor.js?v=2');
-  const show = mount(canvas, () => change(1));
+  const { mount } = await import('./assets/monitor.js?v=3');
+  const monitor = mount(canvas, () => change(1));
   const delay = 6000;
   const progress = $('.dial circle').animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], {
     duration: delay,
@@ -134,7 +129,8 @@ async function computer() {
     requested = -1,
     requestId = 0,
     timer;
-  let paused = motion.matches,
+  let travelling = false,
+    paused = motion.matches,
     visible = false,
     holding = false;
 
@@ -163,6 +159,7 @@ async function computer() {
   }
   function canAdvance() {
     return (
+      !travelling &&
       !paused &&
       visible &&
       !holding &&
@@ -186,10 +183,32 @@ async function computer() {
     schedule();
   }
 
+  function display(next, image, direction, automatic, instant = false) {
+    index = next;
+    const [, name, href] = screens[index];
+    const link = document.createElement('a');
+    link.href = href;
+    link.dataset.demo = screens[index][0];
+    link.rel = 'noopener';
+    link.textContent = name;
+    link.insertAdjacentHTML('beforeend', out);
+    preview.replaceChildren(link);
+    monitor.show(image, direction, !automatic, instant);
+    if (!instant && !motion.matches)
+      preview.animate(
+        [
+          { opacity: 0, transform: 'translateY(5px)' },
+          { opacity: 1, transform: 'translateY(0)' },
+        ],
+        { duration: 320, delay: 135, fill: 'backwards', easing: 'ease-out' },
+      );
+    picture(wrap(index + 1));
+  }
   async function change(direction, automatic = false) {
+    if (travelling) return;
     stop();
     const id = ++requestId;
-    // El saludo solo se muestra al entrar. Las flechas y el reloj recorren las diez demos.
+    // El saludo solo se muestra al entrar. Las flechas y el reloj recorren las nueve demos.
     let next = requested === -1 && direction < 0 ? screens.length - 1 : wrap(requested + direction);
     for (let tries = 0; tries < screens.length; tries++) {
       requested = next;
@@ -200,25 +219,7 @@ async function computer() {
         return;
       }
       if (image) {
-        index = next;
-        const [, name, href] = screens[index];
-        const link = document.createElement('a');
-        link.href = href;
-        link.target = '_blank';
-        link.rel = 'noopener';
-        link.textContent = name;
-        link.insertAdjacentHTML('beforeend', out);
-        preview.replaceChildren(link);
-        show(image, direction, !automatic);
-        if (!motion.matches)
-          preview.animate(
-            [
-              { opacity: 0, transform: 'translateY(5px)' },
-              { opacity: 1, transform: 'translateY(0)' },
-            ],
-            { duration: 320, delay: 135, fill: 'backwards', easing: 'ease-out' },
-          );
-        picture(wrap(index + 1));
+        display(next, image, direction, automatic);
         break;
       }
       next = wrap(next + direction);
@@ -228,6 +229,10 @@ async function computer() {
   }
 
   function interact() {
+    if (travelling) {
+      stop();
+      return;
+    }
     // Una descarga tardía tampoco debe cambiar la demo bajo el dedo.
     requestId++;
     requested = index;
@@ -241,6 +246,28 @@ async function computer() {
   controls.hidden = false;
   setPaused(paused);
   picture(0);
+  connectDemos({
+    canvas,
+    monitor,
+    motion,
+    isPaused: () => paused,
+    lock(value, restorePause) {
+      travelling = value;
+      holding = false;
+      interact();
+      if (value) setPaused(restorePause);
+    },
+    async select(id) {
+      const next = screens.findIndex((item) => item[0] === id);
+      if (next < 0) return false;
+      const token = ++requestId;
+      const image = await picture(next);
+      if (!image || token !== requestId) return false;
+      requested = next;
+      if (next !== index) display(next, image, 1, true, true);
+      return true;
+    },
+  });
 
   canvas.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary || e.button !== 0) return;
@@ -288,6 +315,7 @@ async function computer() {
   });
 }
 computer().catch(() => {
+  document.documentElement.classList.remove('demo-cover', 'in-transit', 'in-monitor');
   $('.studio canvas').hidden = true;
   $('.controls').hidden = false;
   $('.controls').innerHTML = `<a href="${base}" target="_blank" rel="noopener">Ver demos ${out}</a>`;
