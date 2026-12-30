@@ -1,16 +1,9 @@
-import { flatMonitor } from './fallback.js?v=2';
-import { connectDemos } from './journey.js?v=2';
+import { flatMonitor } from './fallback.js?v=3';
+import { connectDemos } from './journey.js?v=3';
 import { setUpQuote } from './quote.js?v=2';
 
 const $ = (s) => document.querySelector(s);
-const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
-const root = document.documentElement;
-const motion = {
-  get matches() {
-    return systemMotion.matches && !root.classList.contains('motion-on');
-  },
-};
-
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const out = '<svg aria-hidden="true"><use href="#out"/></svg>';
 const header = $('header');
 const menu = $('.hamburger');
@@ -122,19 +115,22 @@ async function computer() {
   const controls = $('.controls');
   const playback = $('.playback');
   const preview = $('#preview');
+  const cue = $('.screen-cue');
+  const touchScreen = matchMedia('(hover: none), (pointer: coarse)');
+  let touch = touchScreen.matches;
   // El enlace y la pantalla comparten la navegación, la cámara y el botón Atrás.
   const activate = () => preview.firstElementChild?.click();
   const next = (key) => (key === 'Enter' ? activate() : change(1));
   let monitor;
   try {
     if (canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })) {
-      const { mount } = await import('./assets/monitor.js?v=5');
-      monitor = mount(canvas, next, motion);
+      const { mount } = await import('./assets/monitor.js?v=6');
+      monitor = mount(canvas, next, motion, cue);
     }
   } catch (error) {
     console.warn('Usando el monitor sin WebGL.', error);
   }
-  monitor ??= flatMonitor(canvas, next, motion);
+  monitor ??= flatMonitor(canvas, next, motion, cue);
   const delay = 6000;
   const progress = $('.dial circle').animate?.([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], {
     duration: delay,
@@ -149,7 +145,7 @@ async function computer() {
     requestId = 0,
     timer;
   let travelling = false,
-    paused = motion.matches,
+    paused = false,
     visible = false,
     holding = false;
 
@@ -190,7 +186,7 @@ async function computer() {
   function schedule() {
     stop();
     if (!canAdvance()) return;
-    if (!motion.matches) progress?.play();
+    progress?.play();
     timer = setTimeout(() => change(1, true), delay);
   }
   function setPaused(value) {
@@ -204,6 +200,7 @@ async function computer() {
 
   function display(next, image, direction, automatic, instant = false) {
     document.documentElement.classList.remove('welcome');
+    if (index === -1) cue.querySelector('span').textContent = 'Abrir demo';
     index = next;
     const [, name, href] = screens[index];
     const link = document.createElement('a');
@@ -214,7 +211,7 @@ async function computer() {
     link.insertAdjacentHTML('beforeend', out);
     preview.replaceChildren(link);
     monitor.show(image, direction, !automatic, instant);
-    if (!instant && !motion.matches)
+    if (!instant)
       preview.animate?.(
         [
           { opacity: 0, transform: 'translateY(5px)' },
@@ -266,14 +263,17 @@ async function computer() {
   controls.hidden = false;
   setPaused(paused);
   picture(0);
+  let hoverFrame,
+    keyboardFocus = false;
   connectDemos({
     canvas,
     monitor,
-    motion,
     isPaused: () => paused,
     lock(value, restorePause) {
       travelling = value;
+      if (value) clearHover();
       holding = false;
+      updateCue();
       interact();
       if (value) setPaused(restorePause);
     },
@@ -289,11 +289,35 @@ async function computer() {
     },
   });
 
-  // El arrastre se recuerda aunque el puntero termine donde empezó.
-  let hoverFrame;
+  // En una pantalla táctil el aviso ya está visible antes del primer toque.
+  function updateCue() {
+    const show =
+      !travelling &&
+      !holding &&
+      !controls.hidden &&
+      (touch ||
+        canvas.classList.contains('over-glass') ||
+        (document.activeElement === canvas && keyboardFocus));
+    canvas.parentElement.classList.toggle('lit', show);
+    monitor.illuminate(show);
+  }
+  touchScreen.addEventListener?.('change', () => {
+    touch = touchScreen.matches;
+    updateCue();
+  });
+  canvas.addEventListener('focus', () => {
+    keyboardFocus =
+      !holding &&
+      !travelling &&
+      (!CSS.supports('selector(:focus-visible)') || canvas.matches(':focus-visible'));
+    updateCue();
+  });
+  canvas.addEventListener('blur', updateCue);
+  updateCue();
   function clearHover() {
     cancelAnimationFrame(hoverFrame);
     canvas.classList.remove('over-glass');
+    updateCue();
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (holding) {
@@ -301,7 +325,8 @@ async function computer() {
       return;
     }
     if (travelling || !e.isPrimary || e.button !== 0) return;
-    clearHover();
+    keyboardFocus = false;
+    touch = e.pointerType === 'touch';
     holding = {
       id: e.pointerId,
       x: e.clientX,
@@ -309,8 +334,10 @@ async function computer() {
       start: e.timeStamp,
       target: monitor.onGlass(e.clientX, e.clientY) ? preview.firstElementChild : null,
     };
+    clearHover();
     interact();
   });
+  // El arrastre se recuerda aunque el puntero termine donde empezó.
   function isDrag(e) {
     return Math.hypot(e.clientX - holding.x, e.clientY - holding.y) >= 6;
   }
@@ -327,6 +354,7 @@ async function computer() {
     holding = false;
     schedule();
     if (tap) activate();
+    updateCue();
   }
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
     canvas.addEventListener(event, release);
@@ -334,15 +362,20 @@ async function computer() {
     if (holding) {
       if (e.pointerId === holding.id && isDrag(e)) holding.target = null;
     } else if (!travelling && e.pointerType === 'mouse') {
+      keyboardFocus = false;
+      touch = false;
       interact();
       cancelAnimationFrame(hoverFrame);
       hoverFrame = requestAnimationFrame(() => {
         canvas.classList.toggle('over-glass', monitor.onGlass(e.clientX, e.clientY, true));
+        updateCue();
       });
     }
   });
   canvas.addEventListener('pointerleave', clearHover);
   canvas.addEventListener('keydown', (e) => {
+    keyboardFocus = true;
+    updateCue();
     if (['ArrowLeft', 'ArrowRight', 'Home'].includes(e.key)) interact();
   });
   preview.addEventListener('pointermove', (e) => {
@@ -364,23 +397,6 @@ async function computer() {
   }
   document.addEventListener('visibilitychange', schedule);
   window.addEventListener('pageshow', schedule);
-  const choice = $('.motion-choice');
-  function updateChoice() {
-    choice.hidden = !systemMotion.matches;
-    choice.textContent = motion.matches
-      ? 'Activar animaciones del monitor'
-      : 'Reducir movimiento del monitor';
-  }
-  function setMotion(play) {
-    root.classList.toggle('motion-on', play);
-    root.classList.toggle('welcome', play);
-    history.replaceState({ ...history.state, playMonitor: play }, '');
-    updateChoice();
-    setPaused(motion.matches);
-  }
-  choice.onclick = () => setMotion(motion.matches);
-  systemMotion.addEventListener?.('change', () => setMotion(false));
-  updateChoice();
   canvas.addEventListener('webglcontextlost', () => {
     controls.hidden = true;
     holding = false;
@@ -388,6 +404,7 @@ async function computer() {
   });
   canvas.addEventListener('webglcontextrestored', () => {
     controls.hidden = false;
+    updateCue();
     schedule();
   });
 }

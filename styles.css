@@ -1236,11 +1236,13 @@ footer {
   :root {
     scroll-behavior: auto;
   }
-  :root:not(.motion-on) *,
-  :root:not(.motion-on) *::before,
-  :root:not(.motion-on) *::after {
-    animation: none !important;
-    transition: none !important;
+  @keyframes gentle-in {
+    from {
+      opacity: 0.22;
+    }
+    to {
+      opacity: 1;
+    }
   }
 }
 @media print {
@@ -1568,14 +1570,6 @@ footer {
     transform: translateY(112%) rotate(180deg);
   }
 }
-.motion-choice {
-  display: block;
-  margin: 5px auto 0;
-  color: var(--blue);
-  min-height: 44px;
-  font-size: 14px;
-  font-weight: 600;
-}
 .replica {
   position: absolute;
   inset: 0;
@@ -1634,4 +1628,72 @@ footer {
 }
 .in-monitor .flat .machine canvas {
   opacity: 0;
+}
+
+/* El aviso no intercepta los toques ni el arrastre del canvas. */
+.screen-cue {
+  position: absolute;
+  left: 44.57%;
+  top: 57.6%;
+  z-index: 2;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.44em;
+  padding: 0.57em 0.9em;
+  border: 1px solid #ffffffd6;
+  border-radius: 99px;
+  color: #101936;
+  background: #fffffffa;
+  box-shadow:
+    0 3px 14px #020b2b4a,
+    0 0 0 1px #111b4330;
+  font-size: clamp(12px, 1.02vw, 15px);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  opacity: 0;
+  transform: translate(-50%, -50%) rotate(var(--slope, 5.9deg));
+  margin-top: 5px;
+  transition:
+    opacity 0.16s ease-out,
+    margin-top 0.24s var(--ease);
+}
+.screen-cue svg {
+  color: var(--blue);
+  width: 1.12em;
+  height: 1.12em;
+  stroke-width: 2.6;
+}
+.studio.ready .machine.lit .screen-cue {
+  opacity: 1;
+  margin-top: 0;
+}
+.in-transit .screen-cue {
+  visibility: hidden;
+}
+.replica .glass {
+  transition: filter 0.22s ease;
+}
+.replica .glass.illuminated {
+  filter: brightness(1.14);
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome .machine,
+  .welcome .hint,
+  .welcome .pitch h1 em,
+  .replica .incoming {
+    animation: gentle-in 0.42s ease-out both;
+  }
+  .screen-cue {
+    margin-top: 0;
+  }
+}
+
+@media (hover:none), (pointer:coarse) {
+  .welcome .studio.ready .machine.lit .screen-cue {
+    transition-delay: .8s;
+  }
 }

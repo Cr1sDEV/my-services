@@ -1,6 +1,6 @@
 // Usar la misma perspectiva que la ilustración de 700 × 590 si la GPU
 // no admite WebGL 2. El canvas transparente conserva los gestos y el foco.
-export function flatMonitor(canvas, next, motion) {
+export function flatMonitor(canvas, next, motion, cue) {
   const machine = canvas.parentElement;
   const studio = machine.closest('.studio');
   const shell = document.createElement('div');
@@ -8,7 +8,7 @@ export function flatMonitor(canvas, next, motion) {
   shell.className = 'replica';
   screen.className = 'glass';
   shell.setAttribute('aria-hidden', 'true');
-  shell.append(machine.querySelector('.still').cloneNode(), screen);
+  shell.append(machine.querySelector('.still').cloneNode(), screen, cue);
   machine.insertBefore(shell, canvas);
   studio.classList.add('ready', 'flat');
   studio.querySelector('.hint').firstChild.textContent = '¡Muéveme!';
@@ -70,6 +70,9 @@ export function flatMonitor(canvas, next, motion) {
     if (!box) home();
   };
   return {
+    illuminate(on) {
+      screen.classList.toggle('illuminated', on);
+    },
     onGlass(x, y) {
       // El navegador ya conoce la perspectiva y las esquinas del cristal.
       return !box && document.elementsFromPoint(x, y).includes(screen);
@@ -79,7 +82,7 @@ export function flatMonitor(canvas, next, motion) {
       const previous = screen.lastElementChild;
       if (previous) screen.replaceChildren(previous);
       screen.append(incoming);
-      if (instant || motion.matches) previous?.remove();
+      if (instant) previous?.remove();
       else incoming.className = direction > 0 ? 'incoming' : 'incoming reverse';
       if (manual) home();
     },

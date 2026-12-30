@@ -6,20 +6,16 @@
     <style>@view-transition { navigation: auto; }</style>
     <script>
       // Mostrar la última pantalla mientras se reconstruye WebGL al volver con Atrás.
-      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const allowMotion = !reduced || history.state?.playMonitor === true;
-      if (reduced && allowMotion) document.documentElement.classList.add('motion-on');
       const navType=performance.getEntriesByType('navigation')[0]?.type;
       const savedDemo = history.state?.monitorDemo;
       const fromDemo = window.navigation?.activation?.from?.url;
       if (savedDemo && (!fromDemo || new URL(fromDemo).pathname === savedDemo.path) && /^[a-z]+$/.test(savedDemo.id) &&
-          (navType === 'back_forward' || performance.navigation?.type === 2 || !navType) &&
-          allowMotion) {
+          (navType === 'back_forward' || performance.navigation?.type === 2 || !navType)) {
         const root = document.documentElement;
         root.style.setProperty('--demo-image', 'url("./assets/' + savedDemo.id + '-screen.webp")');
         root.classList.add('demo-cover');
         setTimeout(() => root.classList.remove('demo-cover'), 5000);
-      } else if (allowMotion && !location.hash && navType !== 'back_forward') {
+      } else if (!location.hash && navType !== 'back_forward') {
         document.documentElement.classList.add('welcome');
       }
     </script>
@@ -62,8 +58,8 @@
     <link rel="icon" href="./assets/mark.svg" />
     <link rel="preload" href="./assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=monitor-5" />
-    <script type="module" src="./main.js?v=monitor-5"></script>
+    <link rel="stylesheet" href="./styles.css?v=monitor-6" />
+    <script type="module" src="./main.js?v=monitor-6"></script>
   </head>
   <body data-craft-page data-craft-preset="estudio">
     <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -142,6 +138,9 @@
                 aria-label="Computador 3D. Toca la pantalla o pulsa Enter para abrir la demo. Arrastra o usa las flechas para girar. Inicio para centrar y Espacio para avanzar."
               ></canvas>
               <span class="power glass" aria-hidden="true"></span>
+              <span class="screen-cue" aria-hidden="true">
+                <span>Ver demos</span><svg><use href="#out" /></svg>
+              </span>
             </div>
             <div class="hint" aria-hidden="true">
               ¡Gírame!
@@ -162,7 +161,6 @@
                 <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12M13 4v12"/></svg>
               </button>
             </div>
-            <button class="motion-choice" hidden>Activar animaciones del monitor</button>
           </div>
         </div>
       </section>

@@ -1,6 +1,6 @@
 // Las demos comparten origen con la web de servicios. El navegador puede
 // fundir el último fotograma del monitor con el primer dibujo de la demo.
-export function connectDemos({ canvas, monitor, motion, select, lock, isPaused }) {
+export function connectDemos({ canvas, monitor, select, lock, isPaused }) {
   const root = document.documentElement;
   let trip = null,
     frame,
@@ -39,7 +39,7 @@ export function connectDemos({ canvas, monitor, motion, select, lock, isPaused }
     let start;
     function tick(now) {
       start ??= now;
-      const t = motion.matches ? 1 : clamp((now - start) / ms);
+      const t = clamp((now - start) / ms);
       draw(smooth(t));
       if (t < 1) frame = requestAnimationFrame(tick);
       else done();
@@ -130,7 +130,7 @@ export function connectDemos({ canvas, monitor, motion, select, lock, isPaused }
     }
     const selected = await select(state.id);
     if (trip !== state) return;
-    if (!selected || motion.matches) {
+    if (!selected) {
       finish();
       if (!state.returning) location.assign(state.href);
       return;
@@ -150,7 +150,7 @@ export function connectDemos({ canvas, monitor, motion, select, lock, isPaused }
       event.shiftKey
     )
       return;
-    if (motion.matches || !canvas.closest('.ready')) return;
+    if (!canvas.closest('.ready')) return;
     event.preventDefault();
     if (trip) return;
     const box = canvas.parentElement.getBoundingClientRect();
@@ -170,7 +170,7 @@ export function connectDemos({ canvas, monitor, motion, select, lock, isPaused }
   // Atrás puede reconstruir la página o recuperar el mismo canvas de la caché.
   function restore() {
     const saved = history.state?.monitorDemo;
-    if (!saved || motion.matches) {
+    if (!saved) {
       finish();
       return;
     }

@@ -238,7 +238,7 @@ function machine() {
   return model;
 }
 
-function display(model) {
+function display(model, reduce) {
   // Dos texturas reutilizables. El barrido se calcula en la GPU sobre el cristal curvo.
   const maps = [0, 1].map(() => paint(960, 705, () => {}));
   const home = wallpaper();
@@ -254,6 +254,8 @@ function display(model) {
     incoming: { value: maps[1] },
     progress: { value: 1 },
     direction: { value: 1 },
+    lightUp: { value: 0 },
+    gentle: { value: false },
   };
   const face = new T.Mesh(
     pane,
@@ -269,7 +271,8 @@ function display(model) {
       fragmentShader: `
       varying vec2 point;
       uniform sampler2D outgoing, incoming;
-      uniform float progress, direction;
+      uniform float progress, direction, lightUp;
+      uniform bool gentle;
       void main(){
         float t = smoothstep(0., 1., progress);
         float arc = (point.x - .5) * direction + .14 * (point.y - .5);
@@ -279,8 +282,12 @@ function display(model) {
         vec4 a = texture2D(outgoing, .5 + centered * (1. - .085 * t));
         vec4 b = texture2D(incoming, .5 + centered * (.91 + .09 * t));
         vec3 rgb = mix(a.rgb, b.rgb, fade);
+        if (gentle) rgb = mix(texture2D(outgoing, point).rgb, texture2D(incoming, point).rgb, t);
         float glow = 1. - smoothstep(0., .17, abs(edge));
-        rgb += vec3(.075,.13,.19) * glow * sin(3.14159*t);
+        if (!gentle) rgb += vec3(.075,.13,.19) * glow * sin(3.14159*t);
+        // Un poco de luz fría en el borde y más luminancia en la imagen.
+        float rim = smoothstep(.34,.51,max(abs(centered.x),abs(centered.y)));
+        rgb += lightUp * (rgb * .19 + vec3(.012,.02,.04) * (.48+rim));
         // El contorno del cristal permanece fijo durante el acercamiento.
         float mask = texture2D(incoming,point).a;
         gl_FragColor = vec4(rgb,mask);
@@ -320,6 +327,7 @@ function display(model) {
   let start = 0;
   return {
     face,
+    light: uniforms.lightUp,
     center: (target) => face.getWorldPosition(target),
     show(image, direction, instant) {
       // Si se pulsa varias veces, continuar desde la imagen más visible.
@@ -329,18 +337,19 @@ function display(model) {
       uniforms.outgoing.value = current;
       uniforms.incoming.value = next;
       uniforms.direction.value = direction;
+      uniforms.gentle.value = reduce.matches;
       uniforms.progress.value = instant ? 1 : 0;
       start = performance.now();
     },
-    frame(now, instant) {
+    frame(now) {
       if (uniforms.progress.value === 1) return false;
-      uniforms.progress.value = instant ? 1 : T.MathUtils.clamp((now - start) / 790, 0, 1);
+      uniforms.progress.value = T.MathUtils.clamp((now - start) / (uniforms.gentle.value ? 430 : 790), 0, 1);
       return uniforms.progress.value < 1;
     },
   };
 }
 
-export function mount(canvas, nextScreen, reduce) {
+export function mount(canvas, nextScreen, reduce, cue) {
   const scene = new T.Scene();
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -356,7 +365,19 @@ export function mount(canvas, nextScreen, reduce) {
   const model = machine();
   model.position.set(0, -1.674, -0.55);
   pivot.add(model);
-  const screen = display(model);
+  const screen = display(model, reduce);
+  const anchor = new T.Vector3();
+  let lightTarget = 0;
+  function positionCue() {
+    // Proyectar un punto del cristal evita que el aviso flote sobre la carcasa.
+    const front = Math.cos(yaw);
+    cue.hidden = front < 0.72;
+    if (cue.hidden) return;
+    anchor.set(0, -0.68, 0.07).applyMatrix4(screen.face.matrixWorld).project(camera);
+    cue.style.left = (anchor.x + 1) * 50 + '%';
+    cue.style.top = (1 - anchor.y) * 50 + '%';
+    cue.style.setProperty('--slope', Math.atan2(-Math.sin(pitch) * Math.sin(yaw), front) + 'rad');
+  }
   const ray = new T.Raycaster();
   const pointer = new T.Vector2();
 
@@ -404,13 +425,21 @@ export function mount(canvas, nextScreen, reduce) {
     yaw += (yawTo - yaw) * k;
     pitch += (pitchTo - pitch) * k;
     pivot.rotation.set(pitch, yaw, 0, 'XYZ');
-    const switching = screen.frame(t, reduce.matches);
+    const switching = screen.frame(t);
+    screen.light.value += (lightTarget - screen.light.value) * k;
+    if (Math.abs(lightTarget - screen.light.value) < 0.005) screen.light.value = lightTarget;
     renderer.render(scene, camera);
+    if (lightTarget) positionCue();
     if (first) {
       canvas.closest('.studio').classList.add('ready');
       first = false;
     }
-    if (switching || Math.abs(yawTo - yaw) + Math.abs(pitchTo - pitch) > 0.0005) wake();
+    if (
+      screen.light.value !== lightTarget ||
+      switching ||
+      Math.abs(yawTo - yaw) + Math.abs(pitchTo - pitch) > 0.0005
+    )
+      wake();
   }
   function size() {
     const w = canvas.clientWidth,
@@ -530,19 +559,25 @@ export function mount(canvas, nextScreen, reduce) {
     camera.top = (h * scale) / 2;
     camera.bottom = -camera.top;
     camera.updateProjectionMatrix();
-    screen.frame(performance.now(), reduce.matches);
+    screen.frame(performance.now());
     renderer.render(scene, camera);
     return endUnit / scale;
   }
   return {
     onGlass,
+    illuminate(on) {
+      if (lightTarget === Number(on)) return;
+      lightTarget = Number(on);
+      wake();
+    },
     show(image, direction, manual, instant = false) {
-      screen.show(image, direction, instant || reduce.matches);
+      screen.show(image, direction, instant);
       if (manual) home();
       else wake();
     },
     begin() {
       travelling = true;
+      screen.light.value = lightTarget = 0;
       clearTimeout(timer);
       drag = null;
       cancelAnimationFrame(frame);
