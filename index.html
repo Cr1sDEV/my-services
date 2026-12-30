@@ -6,11 +6,23 @@
     <style>@view-transition { navigation: auto; }</style>
     <script>
       // Mostrar la última pantalla mientras se reconstruye WebGL al volver con Atrás.
-      const navType=performance.getEntriesByType('navigation')[0]?.type;
-      const savedDemo = history.state?.monitorDemo;
+      const navType = performance.getEntriesByType('navigation')[0]?.type;
       const fromDemo = window.navigation?.activation?.from?.url;
-      if (savedDemo && (!fromDemo || new URL(fromDemo).pathname === savedDemo.path) && /^[a-z]+$/.test(savedDemo.id) &&
-          (navType === 'back_forward' || performance.navigation?.type === 2 || !navType)) {
+      const back = navType === 'back_forward' || performance.navigation?.type === 2 || !navType;
+
+      // Una visita directa a una demo no tiene el computador en su historial.
+      // Preparar la misma toma inicial que usa Atrás y limpiar el enlace.
+      const url = new URL(location.href);
+      const project = url.searchParams.get('volver');
+      const direct = project && /^[a-z]{3,14}$/.test(project);
+      if (direct) {
+        url.searchParams.delete('volver');
+        const monitorDemo = { id: project, y: 0, at: 0, paused: false };
+        history.replaceState({ ...history.state, monitorDemo }, '', url);
+      }
+      const savedDemo = history.state?.monitorDemo;
+      if (savedDemo && /^[a-z]+$/.test(savedDemo.id) &&
+          (direct || (back && (!fromDemo || new URL(fromDemo).pathname === savedDemo.path)))) {
         const root = document.documentElement;
         root.style.setProperty('--demo-image', 'url("./assets/' + savedDemo.id + '-screen.webp")');
         root.classList.add('demo-cover');
