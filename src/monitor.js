@@ -319,6 +319,7 @@ function display(model) {
   uniforms.outgoing.value = maps[1];
   let start = 0;
   return {
+    face,
     center: (target) => face.getWorldPosition(target),
     show(image, direction, instant) {
       // Si se pulsa varias veces, continuar desde la imagen más visible.
@@ -356,6 +357,23 @@ export function mount(canvas, nextScreen, reduce) {
   model.position.set(0, -1.674, -0.55);
   pivot.add(model);
   const screen = display(model);
+  const ray = new T.Raycaster();
+  const pointer = new T.Vector2();
+
+  function onGlass(x, y, hover = false) {
+    if (travelling || first || !shown) return false;
+    const rect = canvas.getBoundingClientRect();
+    pointer.set((2 * (x - rect.left)) / rect.width - 1, 1 - (2 * (y - rect.top)) / rect.height);
+    ray.setFromCamera(pointer, camera);
+    const hit = ray.intersectObject(screen.face, false)[0];
+    if (!hit) return false;
+    // La textura tiene las esquinas transparentes del tubo de rayos catódicos.
+    const dx = Math.max(0, Math.abs(hit.uv.x - 0.5) * 960 - 410);
+    const dy = Math.max(0, Math.abs(hit.uv.y - 0.5) * 705 - 282.5);
+    if (dx * dx + dy * dy > 70 * 70) return false;
+    // Al pulsar, verificar también que el marco no oculte el cristal de perfil.
+    return hover || ray.intersectObject(model, true)[0]?.object === screen.face;
+  }
   scene.add(new T.HemisphereLight(0xfffaff, 0xdce3ff, 1.84));
   const key = new T.DirectionalLight(0xfff7ef, 1.88);
   key.position.set(-3, 7, 5);
@@ -435,13 +453,13 @@ export function mount(canvas, nextScreen, reduce) {
     wake();
   }
   canvas.onpointerdown = (e) => {
-    if (!e.isPrimary || e.button !== 0) return;
+    if (travelling || !e.isPrimary || e.button !== 0) return;
     clearTimeout(timer);
     canvas.setPointerCapture(e.pointerId);
     drag = { x: e.clientX, y: e.clientY, yaw, pitch, moved: false };
   };
   canvas.onpointermove = (e) => {
-    if (!e.isPrimary) return;
+    if (travelling || !e.isPrimary) return;
     const r = canvas.getBoundingClientRect();
     if (drag) {
       const dx = e.clientX - drag.x,
@@ -463,7 +481,7 @@ export function mount(canvas, nextScreen, reduce) {
     if (!drag) home();
   };
   canvas.onpointerup = (e) => {
-    if (!drag) return;
+    if (!drag || !e.isPrimary) return;
     const tap = !drag.moved;
     drag = null;
     if (!tap) timer = setTimeout(home, 1700);
@@ -477,7 +495,7 @@ export function mount(canvas, nextScreen, reduce) {
   canvas.onkeydown = (e) => {
     if (['ArrowLeft', 'ArrowRight', 'Home', 'Enter', ' '].includes(e.key)) {
       e.preventDefault();
-      if (e.key === 'Enter' || e.key === ' ') nextScreen();
+      if (e.key === 'Enter' || e.key === ' ') nextScreen(e.key);
       else if (e.key === 'Home') home();
       else {
         yawTo += e.key === 'ArrowLeft' ? -0.4 : 0.4;
@@ -517,6 +535,7 @@ export function mount(canvas, nextScreen, reduce) {
     return endUnit / scale;
   }
   return {
+    onGlass,
     show(image, direction, manual, instant = false) {
       screen.show(image, direction, instant || reduce.matches);
       if (manual) home();

@@ -319,6 +319,9 @@ h1 em {
   opacity: 0;
   outline-offset: -6px;
 }
+.machine canvas.over-glass {
+  cursor: pointer;
+}
 .machine canvas:active {
   cursor: grabbing;
 }
@@ -1587,7 +1590,11 @@ footer {
   opacity: 1;
   transition: none;
 }
+.replica .glass {
+  pointer-events: auto;
+}
 .replica .glass img {
+  pointer-events: none;
   position: absolute;
   inset: 0;
   width: 100%;

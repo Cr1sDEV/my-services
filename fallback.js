@@ -14,7 +14,7 @@ export function flatMonitor(canvas, next, motion) {
   studio.querySelector('.hint').firstChild.textContent = '¡Muéveme!';
   canvas.setAttribute(
     'aria-label',
-    'Monitor. Toca para pausar, arrastra o usa las flechas para inclinar y pulsa Enter para avanzar.',
+    'Monitor. Toca la pantalla o pulsa Enter para abrir la demo. Arrastra o usa las flechas para inclinar. Espacio para avanzar.',
   );
 
   let drag, timer, box;
@@ -37,8 +37,13 @@ export function flatMonitor(canvas, next, motion) {
   };
   canvas.onpointermove = (e) => {
     if (!e.isPrimary || box) return;
-    if (drag) tilt((e.clientX - drag.x) / 120, (e.clientY - drag.y) / 100);
-    else if (!motion.matches && e.pointerType === 'mouse') {
+    if (drag) {
+      const dx = e.clientX - drag.x,
+        dy = e.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+      drag.moved = true;
+      tilt(dx / 120, dy / 100);
+    } else if (!motion.matches && e.pointerType === 'mouse') {
       const r = canvas.getBoundingClientRect();
       tilt((e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5);
     }
@@ -55,7 +60,7 @@ export function flatMonitor(canvas, next, motion) {
         timer = setTimeout(home, 850);
       };
   canvas.onkeydown = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') next();
+    if (e.key === 'Enter' || e.key === ' ') next(e.key);
     else if (e.key === 'Home') home();
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') tilt(e.key === 'ArrowLeft' ? -1 : 1, 0);
     else return;
@@ -65,6 +70,10 @@ export function flatMonitor(canvas, next, motion) {
     if (!box) home();
   };
   return {
+    onGlass(x, y) {
+      // El navegador ya conoce la perspectiva y las esquinas del cristal.
+      return !box && document.elementsFromPoint(x, y).includes(screen);
+    },
     show(image, direction, manual, instant) {
       const incoming = image.cloneNode();
       const previous = screen.lastElementChild;

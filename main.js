@@ -1,4 +1,4 @@
-import { flatMonitor } from './fallback.js?v=1';
+import { flatMonitor } from './fallback.js?v=2';
 import { connectDemos } from './journey.js?v=2';
 import { setUpQuote } from './quote.js?v=2';
 
@@ -122,11 +122,13 @@ async function computer() {
   const controls = $('.controls');
   const playback = $('.playback');
   const preview = $('#preview');
-  const next = () => change(1);
+  // El enlace y la pantalla comparten la navegación, la cámara y el botón Atrás.
+  const activate = () => preview.firstElementChild?.click();
+  const next = (key) => (key === 'Enter' ? activate() : change(1));
   let monitor;
   try {
     if (canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })) {
-      const { mount } = await import('./assets/monitor.js?v=4');
+      const { mount } = await import('./assets/monitor.js?v=5');
       monitor = mount(canvas, next, motion);
     }
   } catch (error) {
@@ -287,21 +289,59 @@ async function computer() {
     },
   });
 
+  // El arrastre se recuerda aunque el puntero termine donde empezó.
+  let hoverFrame;
+  function clearHover() {
+    cancelAnimationFrame(hoverFrame);
+    canvas.classList.remove('over-glass');
+  }
   canvas.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary || e.button !== 0) return;
-    holding = true;
+    if (holding) {
+      holding.target = null;
+      return;
+    }
+    if (travelling || !e.isPrimary || e.button !== 0) return;
+    clearHover();
+    holding = {
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      start: e.timeStamp,
+      target: monitor.onGlass(e.clientX, e.clientY) ? preview.firstElementChild : null,
+    };
     interact();
   });
+  function isDrag(e) {
+    return Math.hypot(e.clientX - holding.x, e.clientY - holding.y) >= 6;
+  }
   function release(e) {
-    if (!holding || !e.isPrimary) return;
+    if (!holding || e.pointerId !== holding.id) return;
+    const tap =
+      e.type === 'pointerup' &&
+      e.button === 0 &&
+      holding.target &&
+      holding.target === preview.firstElementChild &&
+      e.timeStamp - holding.start < 550 &&
+      !isDrag(e) &&
+      monitor.onGlass(e.clientX, e.clientY);
     holding = false;
     schedule();
+    if (tap) activate();
   }
   for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
     canvas.addEventListener(event, release);
   canvas.addEventListener('pointermove', (e) => {
-    if (!holding && e.pointerType === 'mouse') interact();
+    if (holding) {
+      if (e.pointerId === holding.id && isDrag(e)) holding.target = null;
+    } else if (!travelling && e.pointerType === 'mouse') {
+      interact();
+      cancelAnimationFrame(hoverFrame);
+      hoverFrame = requestAnimationFrame(() => {
+        canvas.classList.toggle('over-glass', monitor.onGlass(e.clientX, e.clientY, true));
+      });
+    }
   });
+  canvas.addEventListener('pointerleave', clearHover);
   canvas.addEventListener('keydown', (e) => {
     if (['ArrowLeft', 'ArrowRight', 'Home'].includes(e.key)) interact();
   });
