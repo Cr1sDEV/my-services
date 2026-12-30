@@ -339,7 +339,7 @@ function display(model) {
   };
 }
 
-export function mount(canvas, nextScreen) {
+export function mount(canvas, nextScreen, reduce) {
   const scene = new T.Scene();
   const renderer = new T.WebGLRenderer({
     canvas,
@@ -363,7 +363,6 @@ export function mount(canvas, nextScreen) {
   const rim = new T.DirectionalLight(0xb4d8ff, 1.56);
   rim.position.set(3, 4, -6);
   scene.add(rim);
-  const reduce = matchMedia('(prefers-reduced-motion:reduce)');
   const base = -0.39;
   let yaw = base,
     pitch = 0.285,

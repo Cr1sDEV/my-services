@@ -1,8 +1,16 @@
-import { connectDemos } from './journey.js?v=1';
-import { setUpQuote } from './quote.js';
+import { flatMonitor } from './fallback.js?v=1';
+import { connectDemos } from './journey.js?v=2';
+import { setUpQuote } from './quote.js?v=2';
 
 const $ = (s) => document.querySelector(s);
-const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const root = document.documentElement;
+const motion = {
+  get matches() {
+    return systemMotion.matches && !root.classList.contains('motion-on');
+  },
+};
+
 const out = '<svg aria-hidden="true"><use href="#out"/></svg>';
 const header = $('header');
 const menu = $('.hamburger');
@@ -25,7 +33,8 @@ document.addEventListener('keydown', (e) => {
 header.addEventListener('focusout', (e) => {
   if (e.relatedTarget && !header.contains(e.relatedTarget)) toggleMenu(false);
 });
-matchMedia('(max-width:850px)').addEventListener('change', () => toggleMenu(false));
+const compact = matchMedia('(max-width:850px)');
+compact.addEventListener?.('change', () => toggleMenu(false));
 for (const entry of document.querySelectorAll('.services details')) {
   entry.addEventListener('toggle', () => {
     if (entry.open)
@@ -86,7 +95,7 @@ function gallery(group) {
     .querySelectorAll('[data-group]')
     .forEach((btn) => btn.setAttribute('aria-pressed', btn.dataset.group === group));
   if (!motion.matches)
-    grid.animate(
+    grid.animate?.(
       [
         { opacity: 0.25, transform: 'translateY(9px)' },
         { opacity: 1, transform: 'none' },
@@ -113,17 +122,25 @@ async function computer() {
   const controls = $('.controls');
   const playback = $('.playback');
   const preview = $('#preview');
-  if (!canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' }))
-    throw new Error('WebGL no disponible');
-
-  const { mount } = await import('./assets/monitor.js?v=3');
-  const monitor = mount(canvas, () => change(1));
+  const next = () => change(1);
+  let monitor;
+  try {
+    if (canvas.getContext('webgl2', { alpha: true, antialias: true, powerPreference: 'low-power' })) {
+      const { mount } = await import('./assets/monitor.js?v=4');
+      monitor = mount(canvas, next, motion);
+    }
+  } catch (error) {
+    console.warn('Usando el monitor sin WebGL.', error);
+  }
+  monitor ??= flatMonitor(canvas, next, motion);
   const delay = 6000;
-  const progress = $('.dial circle').animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], {
+  const progress = $('.dial circle').animate?.([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], {
     duration: delay,
     fill: 'forwards',
   });
   const cache = new Map();
+  for (const name of ['pointerdown', 'keydown'])
+    canvas.addEventListener(name, () => document.documentElement.classList.remove('welcome'), { once: true });
   const wrap = (i) => (i + screens.length) % screens.length;
   let index = -1,
     requested = -1,
@@ -155,7 +172,7 @@ async function computer() {
 
   function stop() {
     clearTimeout(timer);
-    progress.cancel();
+    progress?.cancel();
   }
   function canAdvance() {
     return (
@@ -171,7 +188,7 @@ async function computer() {
   function schedule() {
     stop();
     if (!canAdvance()) return;
-    if (!motion.matches) progress.play();
+    if (!motion.matches) progress?.play();
     timer = setTimeout(() => change(1, true), delay);
   }
   function setPaused(value) {
@@ -184,6 +201,7 @@ async function computer() {
   }
 
   function display(next, image, direction, automatic, instant = false) {
+    document.documentElement.classList.remove('welcome');
     index = next;
     const [, name, href] = screens[index];
     const link = document.createElement('a');
@@ -195,7 +213,7 @@ async function computer() {
     preview.replaceChildren(link);
     monitor.show(image, direction, !automatic, instant);
     if (!instant && !motion.matches)
-      preview.animate(
+      preview.animate?.(
         [
           { opacity: 0, transform: 'translateY(5px)' },
           { opacity: 1, transform: 'translateY(0)' },
@@ -292,18 +310,37 @@ async function computer() {
   });
   preview.addEventListener('focusin', stop);
   preview.addEventListener('focusout', () => queueMicrotask(schedule));
-  new IntersectionObserver(
-    ([entry]) => {
-      visible = entry.intersectionRatio >= 0.25;
-      schedule();
-    },
-    { threshold: 0.25 },
-  ).observe(canvas);
+  if (window.IntersectionObserver)
+    new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.intersectionRatio >= 0.25;
+        schedule();
+      },
+      { threshold: 0.25 },
+    ).observe(canvas);
+  else {
+    visible = true;
+    schedule();
+  }
   document.addEventListener('visibilitychange', schedule);
   window.addEventListener('pageshow', schedule);
-  motion.addEventListener('change', () => {
-    if (motion.matches) setPaused(true);
-  });
+  const choice = $('.motion-choice');
+  function updateChoice() {
+    choice.hidden = !systemMotion.matches;
+    choice.textContent = motion.matches
+      ? 'Activar animaciones del monitor'
+      : 'Reducir movimiento del monitor';
+  }
+  function setMotion(play) {
+    root.classList.toggle('motion-on', play);
+    root.classList.toggle('welcome', play);
+    history.replaceState({ ...history.state, playMonitor: play }, '');
+    updateChoice();
+    setPaused(motion.matches);
+  }
+  choice.onclick = () => setMotion(motion.matches);
+  systemMotion.addEventListener?.('change', () => setMotion(false));
+  updateChoice();
   canvas.addEventListener('webglcontextlost', () => {
     controls.hidden = true;
     holding = false;

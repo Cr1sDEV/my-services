@@ -90,6 +90,19 @@ export function connectDemos({ canvas, monitor, motion, select, lock, isPaused }
               },
               '',
             );
+            try {
+              sessionStorage.setItem(
+                'cr1s-entry',
+                JSON.stringify({
+                  path: new URL(state.href).pathname,
+                  time: Date.now(),
+                  monitor: true,
+                  image: new URL('./assets/' + state.id + '-screen.webp', location.href).href,
+                }),
+              );
+            } catch {
+              /* El viaje funciona también con el almacenamiento desactivado. */
+            }
             location.assign(state.href);
           }
         },
@@ -104,6 +117,7 @@ export function connectDemos({ canvas, monitor, motion, select, lock, isPaused }
   async function start(state) {
     trip = state;
     lock(true, state.paused);
+    root.classList.remove('welcome');
     root.classList.add('in-transit');
     cover(state.id);
     timeout = setTimeout(finish, 9000);

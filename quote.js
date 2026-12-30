@@ -160,7 +160,7 @@ export function setUpQuote() {
     active.focus({ preventScroll: true });
     form.scrollIntoView({ block: 'start' });
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      (step === 3 ? $('reviewInfo') : steps[step]).animate(
+      (step === 3 ? $('reviewInfo') : steps[step]).animate?.(
         [
           { opacity: 0.25, transform: 'translateY(8px)' },
           { opacity: 1, transform: 'none' },
