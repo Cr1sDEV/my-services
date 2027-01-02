@@ -565,6 +565,13 @@ details .more {
   grid-template-columns: repeat(3, 1fr);
   gap: clamp(19px, 2vw, 38px);
 }
+.gallery {
+  row-gap: clamp(34px, 3.6vw, 62px);
+}
+.fiction {
+  max-width: 27em;
+  color: var(--muted);
+}
 .card {
   min-width: 0;
 }

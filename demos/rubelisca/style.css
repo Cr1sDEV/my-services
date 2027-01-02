@@ -1,0 +1,66 @@
+@property --tono { syntax: '<color>'; inherits: true; initial-value: #b3122b; }
+:root { --tono: #b3122b; --hondo: color-mix(in oklab, var(--tono) 74%, #1a0208); --palido: color-mix(in oklab, var(--tono) 20%, #fff); --tinta: color-mix(in oklab, var(--tono) 34%, #14060a); transition: --tono .55s; }
+body { background: #fff; color: var(--tinta); }
+h1, h2, .marca { font-family: Gloock, Georgia, serif; font-weight: 400; letter-spacing: -.025em; }
+.tocador { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(400px, 1fr); min-height: min(calc(100dvh - var(--aviso)), 1060px); }
+.escena { position: relative; display: flex; flex-direction: column; background: var(--palido); overflow: clip; isolation: isolate; }
+.escena .marca { position: absolute; z-index: -1; left: 50%; top: 2%; translate: -50% 0; font-size: clamp(90px, 13.3vw, 232px); line-height: 1; color: var(--hondo); opacity: .94; }
+.visor { flex: 1; min-height: 440px; }
+.base { display: flex; align-items: center; gap: 18px; padding: 0 clamp(20px, 4vw, 60px) 28px; }
+.base label { font-weight: 650; white-space: nowrap; }
+.base input { flex: 1; min-width: 60px; appearance: none; height: 44px; background: none; cursor: ew-resize; margin: 0; --foco: var(--hondo); }
+.base input::-webkit-slider-runnable-track { height: 14px; border-radius: 3px; background: repeating-linear-gradient(90deg, var(--hondo) 0 2px, transparent 2px 9px); }
+.base input::-moz-range-track { height: 14px; background: repeating-linear-gradient(90deg, var(--hondo) 0 2px, transparent 2px 9px); }
+.base input::-webkit-slider-thumb { appearance: none; width: 22px; height: 40px; margin-top: -13px; border-radius: 7px; background: var(--hondo); border: 3px solid #fff; }
+.base input::-moz-range-thumb { width: 16px; height: 34px; border-radius: 7px; background: var(--hondo); border: 3px solid #fff; }
+.base button { min-height: 48px; padding: 0 18px; border-radius: 4px; border: 1.5px solid var(--hondo); font-weight: 650; min-width: 136px; }
+.panel { --foco: #fff; display: flex; flex-direction: column; justify-content: center; gap: 25px; padding: clamp(28px, 3.4vw, 60px); background: var(--hondo); color: #fff; }
+h1 { font-size: clamp(42px, 4.5vw, 78px); line-height: .98; }
+legend, .campo { font-weight: 600; }
+legend b { font: 400 21px/1 Gloock, Georgia, serif; margin-left: 9px; }
+.tonos { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-top: 12px; margin-left: -6px; }
+.tonos label, .pieles label, .textos label { position: relative; cursor: pointer; }
+.tonos input, .pieles input, .textos input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.tonos svg { width: 100%; max-width: 58px; height: auto; overflow: visible; transition: transform .25s cubic-bezier(.2, .8, .3, 1.2); }
+.tonos path { stroke: #ffffffb0; stroke-width: 1.5; }
+.tonos input:checked + svg { transform: translateY(-5px) rotate(-5deg); }
+.tonos input:checked + svg path { stroke: #fff; stroke-width: 4; }
+.tonos input:focus-visible + svg, .pieles input:focus-visible + i { outline: 3px solid var(--foco); outline-offset: 2px; border-radius: 10px; }
+.campo input { display: block; width: 100%; margin-top: 6px; padding: 4px 0 8px; border: 0; border-bottom: 2px solid #fff; border-radius: 0; background: none; color: #fff; font: 400 34px/1.2 Gloock, Georgia, serif; }
+.campo input::placeholder { color: #ffffff9c; }
+.pares { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.textos { display: flex; flex-direction: column; align-items: flex-start; margin-top: 4px; }
+.textos span { display: flex; align-items: center; min-height: 40px; font-size: 18px; color: #ffffffd9; border-bottom: 2px solid transparent; }
+.textos input:checked + span { color: #fff; font-weight: 700; border-color: #fff; }
+.textos input:focus-visible + span { outline: 3px solid #fff; outline-offset: 3px; }
+.principal { min-height: 60px; border-radius: 4px; background: #fff; color: var(--hondo); font-weight: 700; font-size: 18px; transition: transform .15s; }
+.principal:active { transform: scale(.99); }
+.prueba { display: grid; grid-template-columns: minmax(280px, 1fr) minmax(0, 1.75fr); gap: clamp(28px, 5vw, 84px); align-items: center; padding: clamp(60px, 7vw, 110px) clamp(20px, 5vw, 76px); }
+h2 { font-size: clamp(38px, 4.4vw, 70px); line-height: 1; }
+.prueba p { margin: 18px 0 26px; max-width: 32em; }
+#lienzo { width: 100%; height: auto; aspect-ratio: 14 / 9; border-radius: 6px; touch-action: none; cursor: crosshair; background: #e5b797; transition: background-color .3s; }
+.pieles { display: flex; gap: 8px; margin-top: 10px; }
+.pieles i { display: block; width: 50px; height: 50px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px #0003; }
+.pieles input:checked + i { box-shadow: 0 0 0 3px var(--hondo); }
+.pieles input:focus-visible + i { --foco: var(--hondo); border-radius: 50%; outline-offset: 4px; }
+.acciones { display: flex; gap: 10px; margin-top: 26px; }
+.acciones button { min-height: 50px; padding: 0 20px; border-radius: 4px; border: 1.5px solid var(--hondo); font-weight: 650; }
+.acciones button:first-child { background: var(--hondo); color: #fff; }
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 40px; padding: 40px clamp(20px, 5vw, 76px); background: var(--palido); }
+footer .marca { font-size: 34px; }
+footer p { flex: 1 1 300px; }
+footer a { padding: 12px 0; font-weight: 650; text-underline-offset: 5px; }
+@media (hover: hover) { .tonos label:hover svg { transform: translateY(-5px); } .base button:hover { background: var(--hondo); color: #fff; } .principal:hover { background: var(--palido); } }
+@media (max-width: 860px) {
+  .tocador, .prueba { grid-template-columns: minmax(0, 1fr); }
+  .visor { min-height: 0; height: 44dvh; flex: none; }
+  .escena { padding-top: 8px; }
+  .escena .marca { font-size: 22.4vw; }
+  .base { flex-wrap: wrap; gap: 4px 14px; padding-bottom: 18px; }
+  .base label { font-size: 15px; }
+  .base button { min-width: 0; padding: 0 14px; font-size: 15px; }
+  .panel { gap: 21px; }
+  .tonos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tonos svg { max-width: 54px; }
+}
+footer p { max-width: 62ch; }

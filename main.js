@@ -37,22 +37,15 @@ for (const entry of document.querySelectorAll('.services details')) {
   });
 }
 
-const base = 'https://cr1sdev.github.io/Demos-Web/';
+// Todas las marcas de esta lista son inventadas. No agregar negocios reales.
 const demos = [
-  [
-    'venecia',
-    'Panadería Venecia',
-    base + 'panaderia-venecia/',
-    'Gira el pan en 3D, recorre la vitrina y prepara un pedido desde el celular.',
-  ],
-  [
-    'alma',
-    'Espacio Alma',
-    base + 'espacio-alma-curico/',
-    'Explora los tratamientos, elige una zona de depilación y consulta la agenda.',
-  ],
-  ['rosa', 'Fuego Rosa', base + 'fuego-rosa/', 'Prueba tonos y elige tus favoritos.'],
-];
+  ['migalumbre', 'Migalumbre', 'Panadería. Mueve la hora y mira qué pan sale del horno en 3D.'],
+  ['tortamora', 'Tortamora', 'Pastelería. Diseña una torta por pisos y saca un trozo para verla por dentro.'],
+  ['rubelisca', 'Rubelisca', 'Maquillaje. Elige el tono, graba un nombre en el labial y prueba el trazo.'],
+  ['patimonte', 'Patimonte', 'Veterinaria. Crea el carnet de tu mascota y pide una hora de prueba.'],
+  ['calmalva', 'Calmalva', 'Spa. Cambia la luz, el sonido y el aroma de la sala y arma tu ritual.'],
+  ['roblenco', 'Roblenco', 'Muebles. Ajusta medidas y módulos en 3D y revisa la lista de corte.'],
+].map(([id, title, summary]) => [id, title, `./demos/${id}/`, summary]);
 const apps = [
   [
     'mostrador',
@@ -100,16 +93,6 @@ gallery('sites');
 document.querySelectorAll('[data-group]').forEach((btn) => (btn.onclick = () => gallery(btn.dataset.group)));
 setUpQuote();
 
-const screens = [
-  ...demos,
-  ['gaete', 'Farmacia Gaete', base + 'farmacia-gaete/'],
-  ['barcelona', 'Panadería Barcelona', base + 'panaderia-barcelona/?v=letrero-2'],
-  ['tolwaka', 'Veterinaria Tolwaka', base + 'veterinaria-tolwaka/?v=20261218-3'],
-  ['delicias', 'Detalles y Delicias', base + 'detalles-y-delicias/?v=20261218-1'],
-  ['almendra', 'Almendra', base + 'almendra-san-javier/?v=20261220-7'],
-  ['freire', 'Panadería Freire', base + 'panaderia-freire/?v=20261218-4'],
-];
-
 async function computer() {
   const canvas = $('.machine canvas');
   const controls = $('.controls');
@@ -139,7 +122,7 @@ async function computer() {
   const cache = new Map();
   for (const name of ['pointerdown', 'keydown'])
     canvas.addEventListener(name, () => document.documentElement.classList.remove('welcome'), { once: true });
-  const wrap = (i) => (i + screens.length) % screens.length;
+  const wrap = (i) => (i + demos.length) % demos.length;
   let index = -1,
     requested = -1,
     requestId = 0,
@@ -150,7 +133,7 @@ async function computer() {
     holding = false;
 
   function picture(i) {
-    const [id] = screens[i];
+    const [id] = demos[i];
     if (!cache.has(id)) {
       const image = new Image();
       image.src = './assets/' + id + '-screen.webp';
@@ -202,10 +185,10 @@ async function computer() {
     document.documentElement.classList.remove('welcome');
     if (index === -1) cue.querySelector('span').textContent = 'Abrir demo';
     index = next;
-    const [, name, href] = screens[index];
+    const [, name, href] = demos[index];
     const link = document.createElement('a');
     link.href = href;
-    link.dataset.demo = screens[index][0];
+    link.dataset.demo = demos[index][0];
     link.rel = 'noopener';
     link.textContent = name;
     link.insertAdjacentHTML('beforeend', out);
@@ -225,9 +208,9 @@ async function computer() {
     if (travelling) return;
     stop();
     const id = ++requestId;
-    // El saludo solo se muestra al entrar. Las flechas y el reloj recorren las nueve demos.
-    let next = requested === -1 && direction < 0 ? screens.length - 1 : wrap(requested + direction);
-    for (let tries = 0; tries < screens.length; tries++) {
+    // El saludo solo se muestra al entrar. Las flechas y el reloj recorren todas las demos.
+    let next = requested === -1 && direction < 0 ? demos.length - 1 : wrap(requested + direction);
+    for (let tries = 0; tries < demos.length; tries++) {
       requested = next;
       const image = await picture(next);
       if (id !== requestId) return;
@@ -278,7 +261,7 @@ async function computer() {
       if (value) setPaused(restorePause);
     },
     async select(id) {
-      const next = screens.findIndex((item) => item[0] === id);
+      const next = demos.findIndex((item) => item[0] === id);
       if (next < 0) return false;
       const token = ++requestId;
       const image = await picture(next);
@@ -412,5 +395,5 @@ computer().catch(() => {
   document.documentElement.classList.remove('demo-cover', 'in-transit', 'in-monitor');
   $('.studio canvas').hidden = true;
   $('.controls').hidden = false;
-  $('.controls').innerHTML = `<a href="${base}" target="_blank" rel="noopener">Ver demos ${out}</a>`;
+  $('.controls').innerHTML = '<a href="#proyectos">Ver demos</a>';
 });

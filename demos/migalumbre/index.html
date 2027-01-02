@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Migalumbre · Demo ficticia de panadería por Cr1sDEV</title>
+    <meta name="description" content="Demo interactiva de una panadería inventada. Mueve la hora, mira qué pan sale del horno en 3D y arma un encargo de prueba." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#11131c" />
+    <link rel="icon" href="../../assets/mark.svg" />
+    <link rel="stylesheet" href="../comun.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=1" />
+    <script src="../comun.js?v=1" data-demo="migalumbre"></script>
+    <script type="module" src="app.js?v=1"></script>
+  </head>
+  <body>
+    <div class="aviso"><span><b>Demo ficticia.</b> Migalumbre no existe. Sus panes y precios son inventados.</span></div>
+    <main>
+      <section class="horno" aria-labelledby="titulo">
+        <header class="barra">
+          <span class="marca"><svg viewBox="0 0 40 30" aria-hidden="true"><path d="M3 27V17C3 8 10 2 20 2s17 6 17 15v10Z"/><path class="fuego" d="M13 27c-1-6 5-7 5-13 5 3 9 7 8 13Z"/></svg>Migalumbre</span>
+          <a class="ir-bolsa" href="#encargo">Mi bolsa <span id="cuenta" class="num">0</span></a>
+        </header>
+        <div class="escena">
+          <div class="ahora">
+            <h1 id="titulo">¿A qué hora pasas por pan?</h1>
+            <p class="reloj num" id="reloj" aria-hidden="true">07:00</p>
+            <p class="estado" id="estado" role="status"></p>
+            <div class="pedir">
+              <div class="cantidad" role="group" aria-label="Cantidad">
+                <button id="menos" aria-label="Quitar uno">−</button><output id="cantidad" class="num">4</output><button id="mas" aria-label="Agregar uno">+</button>
+              </div>
+              <button class="principal" id="guardar">Guardar</button>
+            </div>
+          </div>
+          <div class="visor" id="visor">
+            <img class="respaldo" src="respaldo.webp" alt="" />
+            <canvas tabindex="0" role="img" aria-label="Pan en 3D. Arrastra o usa las flechas para girarlo, más y menos para acercar."></canvas>
+          </div>
+        </div>
+        <div class="dia">
+          <label for="hora">Mueve la hora de tu visita</label>
+          <div class="pista">
+            <div class="marcas" id="marcas"></div>
+            <input id="hora" type="range" min="6" max="20.5" step="0.25" value="7" />
+          </div>
+        </div>
+      </section>
+
+      <section class="jornada" aria-labelledby="t-jornada">
+        <h2 id="t-jornada">Lo que sale del horno hoy</h2>
+        <div class="columnas">
+          <ol id="lista"></ol>
+          <aside id="encargo" aria-labelledby="t-encargo">
+            <h3 id="t-encargo">Tu bolsa</h3>
+            <ul id="bolsa"></ul>
+            <p id="vacia">Está vacía. Agrega un pan de la lista o del mesón.</p>
+            <p class="total"><span>Retiro</span><b class="num" id="retiro"></b></p>
+            <p class="total"><span>Total</span><b class="num" id="total"></b></p>
+            <button class="principal" id="terminar" disabled>Dejar encargado</button>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <img src="fotos/horno-panaderia.webp" width="900" height="506" alt="Panadería con horno de barro y repisas llenas de pan" loading="lazy" />
+      <div>
+        <p class="firma">Una web que cambia con tu horario.</p>
+        <p>Demo creada por Cr1sDEV para mostrar cómo una panadería puede anunciar cada horneada. Imágenes generadas y marca inventada.</p>
+        <a href="../../#cotizar">Cotizar una web así</a>
+      </div>
+    </footer>
+  </body>
+</html>

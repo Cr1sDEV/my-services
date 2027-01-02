@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Patimonte · Demo ficticia de veterinaria por Cr1sDEV</title>
+    <meta name="description" content="Demo interactiva de una veterinaria inventada. Crea el carnet ilustrado de tu mascota y prueba la reserva de una hora." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#11131c" />
+    <link rel="icon" href="../../assets/mark.svg" />
+    <link rel="stylesheet" href="../comun.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=1" />
+    <script src="../comun.js?v=1" data-demo="patimonte"></script>
+    <script type="module" src="app.js?v=1"></script>
+  </head>
+  <body>
+    <div class="aviso"><span><b>Demo ficticia.</b> Patimonte no existe. Sus servicios y horas son inventados.</span></div>
+    <main>
+      <section class="cumbre" aria-labelledby="titulo">
+        <svg class="montes" viewBox="0 0 1440 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+          <circle cx="1130" cy="150" r="74" fill="#fff3c4" />
+          <g data-capa="1"><path fill="#8fc0c9" d="M-60 620V330l150-120 90 62 170-180 130 128 96-70 190 190 140-130 120 88 170-196 180 176 130-70v412Z" /><path fill="#f4fbfa" d="m350 92 62 62-30 24-26-22-28 34-26-30-32 20Zm846 10 60 58-32 26-26-26-30 30-20-26-20 4Z" /></g>
+          <path data-capa="2" fill="#4c8f8c" d="M-60 620V452l190-106 170 96 210-150 190 148 170-90 200 104 190-130 220 130 120-50v216Z" />
+          <path data-capa="3" fill="#12483f" d="M-60 620v-96c180-70 320-50 500-14s330 20 520-26 330-40 560 20v116Z" />
+        </svg>
+        <header><span class="marca"><svg viewBox="0 0 44 34" aria-hidden="true"><path d="M2 32 15 12l7 9 6-9 14 20Z"/><circle cx="9" cy="9" r="4"/><circle cx="19" cy="4" r="4"/><circle cx="29" cy="4" r="4"/><circle cx="38" cy="10" r="4"/></svg>Patimonte</span><a href="#hora">Pedir hora</a></header>
+        <div class="centro">
+          <h1 id="titulo">Hazle un carnet a tu mascota.</h1>
+          <div class="soporte">
+            <div class="carnet" id="carnet">
+              <div class="retrato" id="retrato"></div>
+              <div class="datos">
+                <p class="rotulo">Carnet de paciente <span class="num" id="numero"></span></p>
+                <p class="nombre" id="v-nombre"></p>
+                <dl>
+                  <div><dt>Especie</dt><dd id="v-especie"></dd></div>
+                  <div><dt>Edad</dt><dd id="v-edad"></dd></div>
+                  <div><dt>Carácter</dt><dd id="v-caracter"></dd></div>
+                  <div><dt>Próxima visita</dt><dd id="v-visita">Sin hora</dd></div>
+                </dl>
+              </div>
+              <div class="timbre" id="timbre" hidden>Hora<br />pedida</div>
+            </div>
+          </div>
+        </div>
+        <form class="ajustes" id="ajustes">
+          <div><label for="nombre">Nombre</label><input id="nombre" name="nombre" maxlength="12" autocomplete="off" value="Pelusa" />
+            <label for="edad">Edad <output id="o-edad" class="num"></output></label><input id="edad" name="edad" type="range" min="0" max="18" value="3" /></div>
+          <fieldset><legend>Especie</legend><div class="grupo" id="especie"></div></fieldset>
+          <fieldset><legend>Pelaje</legend><div class="colores" id="pelaje"></div><div class="grupo chico" id="marca"></div></fieldset>
+          <fieldset><legend>Carácter</legend><div class="grupo" id="caracter"></div></fieldset>
+        </form>
+      </section>
+
+      <section class="reserva" id="hora" aria-labelledby="t-hora">
+        <div class="foto"><img src="fotos/amigos.webp" width="1344" height="756" alt="Un perro y un gato descansan juntos sobre una banca" loading="lazy" /></div>
+        <form id="agenda">
+          <h2 id="t-hora">Una hora para <span id="para"></span></h2>
+          <fieldset><legend>¿Qué necesita?</legend><div id="servicios"></div></fieldset>
+          <fieldset><legend>Día</legend><div id="dias"></div></fieldset>
+          <fieldset><legend>Hora</legend><div id="horas"></div></fieldset>
+          <button class="principal" disabled>Elige una hora</button>
+        </form>
+      </section>
+    </main>
+    <footer>
+      <span class="marca">Patimonte</span>
+      <p>Demo creada por Cr1sDEV para mostrar reservas en línea. Marca inventada y fotografía generada.</p>
+      <a href="../../#cotizar">Cotizar una web así</a>
+    </footer>
+  </body>
+</html>

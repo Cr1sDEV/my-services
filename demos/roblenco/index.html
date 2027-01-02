@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Roblenco · Demo ficticia de muebles a medida por Cr1sDEV</title>
+    <meta name="description" content="Demo interactiva de un taller de muebles inventado. Ajusta medidas, módulos y madera en 3D y revisa la lista de corte." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#11131c" />
+    <link rel="icon" href="../../assets/mark.svg" />
+    <link rel="stylesheet" href="../comun.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=1" />
+    <script src="../comun.js?v=1" data-demo="roblenco"></script>
+    <script type="module" src="app.js?v=1"></script>
+  </head>
+  <body>
+    <div class="aviso"><span><b>Demo ficticia.</b> Roblenco no existe. Sus muebles y precios son inventados.</span></div>
+    <main>
+      <div class="banco">
+        <header><span class="marca">Roblenco</span><h1>Tu mueble, al centímetro.</h1></header>
+        <div class="visor" id="visor">
+          <img class="respaldo" src="respaldo.webp" alt="" />
+          <canvas tabindex="0" role="img" aria-label="Mueble en 3D con sus medidas. Arrastra o usa las flechas para girarlo. Toca un módulo para cambiarlo."></canvas>
+        </div>
+        <div class="mandos">
+          <button id="abrir" aria-pressed="false">Abrir puertas y cajones</button>
+          <p>Toca un módulo para cambiarlo</p>
+        </div>
+      </div>
+      <form id="taller">
+        <div class="modelos" id="modelos" role="group" aria-label="Punto de partida"></div>
+        <div id="medidas"></div>
+        <div class="division">
+          <div id="pasos"></div>
+          <fieldset><legend>Frente del mueble</legend><div id="plano"></div></fieldset>
+        </div>
+        <fieldset class="maderas"><legend>Estructura</legend><div id="acabado"></div></fieldset>
+        <fieldset class="maderas"><legend>Puertas y cajones</legend><div id="frente"></div></fieldset>
+        <div class="cierre-taller">
+          <p><b class="num" id="precio"></b><span id="detalle"></span></p>
+          <button class="principal">Pedir este mueble</button>
+        </div>
+      </form>
+    </main>
+    <section class="corte" aria-labelledby="t-corte">
+      <div>
+        <h2 id="t-corte">Lista de corte</h2>
+        <p>Cambia una medida y el taller ya sabe qué cortar. Tablero de 20 mm, medidas en milímetros.</p>
+        <p class="peso"><b class="num" id="superficie"></b> de tablero</p>
+      </div>
+      <div class="tabla"><table><thead><tr><th scope="col">Pieza</th><th scope="col">Cantidad</th><th scope="col">Largo</th><th scope="col">Ancho</th></tr></thead><tbody id="piezas" class="num"></tbody></table></div>
+    </section>
+    <footer>
+      <span class="marca">Roblenco</span>
+      <p>Demo creada por Cr1sDEV para mostrar un cotizador de productos a medida. Marca inventada.</p>
+      <a href="../../#cotizar">Cotizar una web así</a>
+    </footer>
+  </body>
+</html>

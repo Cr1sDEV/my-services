@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tortamora · Demo ficticia de pastelería por Cr1sDEV</title>
+    <meta name="description" content="Demo interactiva de una pastelería inventada. Elige pisos, sabor, cobertura y adornos para diseñar una torta en 3D." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#11131c" />
+    <link rel="icon" href="../../assets/mark.svg" />
+    <link rel="stylesheet" href="../comun.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=1" />
+    <script src="../comun.js?v=1" data-demo="tortamora"></script>
+    <script type="module" src="app.js?v=1"></script>
+  </head>
+  <body>
+    <div class="aviso"><span><b>Demo ficticia.</b> Tortamora no existe. Sus sabores y precios son inventados.</span></div>
+    <main>
+      <div class="vitrina">
+        <header><span class="marca">Tortamora</span></header>
+        <div class="visor" id="visor">
+          <img class="respaldo" src="respaldo.webp" alt="" />
+          <canvas tabindex="0" role="img" aria-label="Tu torta en 3D. Arrastra o usa las flechas para girarla, más y menos para acercar."></canvas>
+        </div>
+        <div class="mandos">
+          <button id="abrir" aria-pressed="false">Sacar un trozo</button>
+          <button id="sorpresa">Sorpréndeme</button>
+        </div>
+      </div>
+      <form id="receta">
+        <h1>Diseña tu torta, piso por piso.</h1>
+        <div id="opciones"></div>
+        <label class="campo" for="mensaje">Mensaje del letrero
+          <input id="mensaje" name="mensaje" maxlength="16" autocomplete="off" value="¡Feliz día!" />
+        </label>
+        <div class="cuenta">
+          <p><b class="num" id="precio"></b><span id="porciones"></span></p>
+          <button class="principal">Pedir esta torta</button>
+        </div>
+      </form>
+    </main>
+    <section class="casa" aria-labelledby="t-casa">
+      <h2 id="t-casa">Empieza desde una receta de la casa</h2>
+      <div id="recetas"></div>
+    </section>
+    <footer>
+      <p class="marca">Tortamora</p>
+      <p>Demo creada por Cr1sDEV para mostrar un configurador de productos en 3D. Marca inventada.</p>
+      <a href="../../#cotizar">Cotizar una web así</a>
+    </footer>
+  </body>
+</html>

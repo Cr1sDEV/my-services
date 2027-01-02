@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es-CL">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Rubelisca · Demo ficticia de maquillaje por Cr1sDEV</title>
+    <meta name="description" content="Demo interactiva de una marca de labiales inventada. Elige el tono, graba un nombre en el envase 3D y prueba el trazo." />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#11131c" />
+    <link rel="icon" href="../../assets/mark.svg" />
+    <link rel="stylesheet" href="../comun.css?v=1" />
+    <link rel="stylesheet" href="style.css?v=1" />
+    <script src="../comun.js?v=1" data-demo="rubelisca"></script>
+    <script type="module" src="app.js?v=1"></script>
+  </head>
+  <body>
+    <div class="aviso"><span><b>Demo ficticia.</b> Rubelisca no existe. Sus tonos y precios son inventados.</span></div>
+    <main>
+      <form class="tocador" id="pedido">
+        <div class="escena">
+          <span class="marca">Rubelisca</span>
+          <div class="visor" id="visor">
+            <img class="respaldo" src="respaldo.webp" alt="" />
+            <canvas tabindex="0" role="img" aria-label="Labial en 3D con el nombre grabado. Arrastra o usa las flechas para girarlo."></canvas>
+          </div>
+          <div class="base">
+            <label for="subir">Gira la base</label>
+            <input id="subir" type="range" min="0" max="1" step="0.01" value="0.9" />
+            <button type="button" id="tapar" aria-pressed="false">Poner la tapa</button>
+          </div>
+        </div>
+        <div class="panel">
+          <h1>Un labial que lleva tu nombre.</h1>
+          <fieldset>
+            <legend>Tono <b id="tono-nombre"></b></legend>
+            <div class="tonos" id="tonos"></div>
+          </fieldset>
+          <label class="campo" for="nombre">Nombre grabado
+            <input id="nombre" maxlength="12" autocomplete="off" placeholder="Rubelisca" value="Antonia" />
+          </label>
+          <div class="pares">
+            <fieldset><legend>Acabado</legend><div class="textos" id="acabados"></div></fieldset>
+            <fieldset><legend>Envase</legend><div class="textos" id="envases"></div></fieldset>
+          </div>
+          <button class="principal">Agregar por <span class="num" id="precio"></span></button>
+        </div>
+      </form>
+
+      <section class="prueba" aria-labelledby="t-prueba">
+        <div>
+          <h2 id="t-prueba">Pinta antes de elegir</h2>
+          <p>Elige un fondo parecido a tu piel y desliza el dedo o el mouse. El trazo usa el tono y el acabado de arriba.</p>
+          <fieldset><legend>Tu piel</legend><div class="pieles" id="pieles"></div></fieldset>
+          <div class="acciones"><button id="trazo">Hacer un trazo</button><button id="limpiar">Limpiar</button></div>
+        </div>
+        <canvas id="lienzo" width="1400" height="900" role="img" aria-label="Zona para probar el trazo del labial"></canvas>
+      </section>
+    </main>
+    <footer>
+      <span class="marca">Rubelisca</span>
+      <p>Demo creada por Cr1sDEV para mostrar personalización de productos en 3D. Marca inventada.</p>
+      <a href="../../#cotizar">Cotizar una web así</a>
+    </footer>
+  </body>
+</html>

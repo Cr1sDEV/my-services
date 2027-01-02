@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/monitor.js --bundle --minify --format=esm --outfile=assets/monitor.js"
+    "build": "esbuild src/monitor.js --bundle --minify --format=esm --outfile=assets/monitor.js && esbuild src/visor.js --bundle --minify --format=esm --outfile=demos/visor.js"
   },
   "dependencies": {
     "three": "0.180.0"

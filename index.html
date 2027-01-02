@@ -14,14 +14,16 @@
       // Preparar la misma toma inicial que usa Atrás y limpiar el enlace.
       const url = new URL(location.href);
       const project = url.searchParams.get('volver');
-      const direct = project && /^[a-z]{3,14}$/.test(project);
+      const known = /^(migalumbre|tortamora|rubelisca|patimonte|calmalva|roblenco)$/;
+      const direct = known.test(project);
+      if (project) url.searchParams.delete('volver');
+      if (project && !direct) history.replaceState(history.state, '', url);
       if (direct) {
-        url.searchParams.delete('volver');
         const monitorDemo = { id: project, y: 0, at: 0, paused: false };
         history.replaceState({ ...history.state, monitorDemo }, '', url);
       }
       const savedDemo = history.state?.monitorDemo;
-      if (savedDemo && /^[a-z]+$/.test(savedDemo.id) &&
+      if (savedDemo && known.test(savedDemo.id) &&
           (direct || (back && (!fromDemo || new URL(fromDemo).pathname === savedDemo.path)))) {
         const root = document.documentElement;
         root.style.setProperty('--demo-image', 'url("./assets/' + savedDemo.id + '-screen.webp")');
@@ -70,8 +72,8 @@
     <link rel="icon" href="./assets/mark.svg" />
     <link rel="preload" href="./assets/dm-sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./assets/newsreader-italic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="./styles.css?v=monitor-6" />
-    <script type="module" src="./main.js?v=monitor-6"></script>
+    <link rel="stylesheet" href="./styles.css?v=monitor-7" />
+    <script type="module" src="./main.js?v=monitor-7"></script>
   </head>
   <body data-craft-page data-craft-preset="estudio">
     <svg aria-hidden="true" class="sprites" xmlns="http://www.w3.org/2000/svg">
@@ -275,9 +277,10 @@
               <p class="tag">02 / Proyectos</p>
               <h2 id="work-title">Pruébalo <em>tú mismo.</em></h2>
             </div>
-            <a class="more" href="https://cr1sdev.github.io/Demos-Web/" target="_blank" rel="noopener"
-              >Ver las 9 demos <svg><use href="#out" /></svg
-            ></a>
+            <p class="fiction">
+              Las marcas de las demos web son inventadas. Las creé para mostrar lo que puedo hacer y no
+              representan a clientes ni a negocios reales.
+            </p>
           </div>
           <div class="tabs" role="group" aria-label="Proyectos por tipo">
             <button aria-pressed="true" data-group="sites">Demos web</button
@@ -289,7 +292,10 @@
           ></a>
           <noscript
             ><p>
-              Explora mis <a href="https://cr1sdev.github.io/Demos-Web/">demos web</a> y
+              Explora mis demos ficticias <a href="./demos/migalumbre/">Migalumbre</a>,
+              <a href="./demos/tortamora/">Tortamora</a>, <a href="./demos/rubelisca/">Rubelisca</a>,
+              <a href="./demos/patimonte/">Patimonte</a>, <a href="./demos/calmalva/">Calmalva</a> y
+              <a href="./demos/roblenco/">Roblenco</a>, o mis
               <a href="https://cr1sdev.github.io/">aplicaciones</a>.
             </p></noscript
           >
