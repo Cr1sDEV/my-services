@@ -9,10 +9,10 @@
     <meta name="theme-color" content="#11131c" />
     <link rel="icon" href="../../assets/mark.svg" />
     <link rel="preload" as="image" href="fotos/sala.webp" />
-    <link rel="stylesheet" href="../comun.css?v=1" />
-    <link rel="stylesheet" href="style.css?v=1" />
-    <script src="../comun.js?v=1" data-demo="calmalva"></script>
-    <script type="module" src="app.js?v=1"></script>
+    <link rel="stylesheet" href="../comun.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script src="../comun.js?v=2" data-demo="calmalva"></script>
+    <script type="module" src="app.js?v=2"></script>
   </head>
   <body>
     <div class="aviso"><span><b>Demo ficticia.</b> Calmalva no existe. Sus rituales y precios son inventados.</span></div>
@@ -31,6 +31,13 @@
         <div class="titular">
           <h1 id="titulo">La sala se acomoda a ti.</h1>
           <p id="frase" role="status"></p>
+          <button type="button" class="respiro" id="respirar">Respirar un minuto</button>
+        </div>
+        <div class="pausa" id="pausa" hidden>
+          <div class="aro" aria-hidden="true"><i></i><i></i><i></i></div>
+          <p class="guia"><b id="guia" role="status"></b><span class="num" id="cuenta" aria-hidden="true"></span></p>
+          <div class="avance" aria-hidden="true"><i></i></div>
+          <button type="button" id="terminar">Terminar</button>
         </div>
         <form class="ambiente" id="ambiente">
           <div class="luz"><label for="luz">Luz</label><input id="luz" type="range" min="0" max="100" value="80" /><p aria-hidden="true"><span>Mañana</span><span>Atardecer</span><span>Velas</span></p></div>

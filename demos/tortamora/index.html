@@ -8,10 +8,10 @@
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#11131c" />
     <link rel="icon" href="../../assets/mark.svg" />
-    <link rel="stylesheet" href="../comun.css?v=1" />
-    <link rel="stylesheet" href="style.css?v=1" />
-    <script src="../comun.js?v=1" data-demo="tortamora"></script>
-    <script type="module" src="app.js?v=1"></script>
+    <link rel="stylesheet" href="../comun.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script src="../comun.js?v=2" data-demo="tortamora"></script>
+    <script type="module" src="app.js?v=2"></script>
   </head>
   <body>
     <div class="aviso"><span><b>Demo ficticia.</b> Tortamora no existe. Sus sabores y precios son inventados.</span></div>
@@ -22,8 +22,10 @@
           <img class="respaldo" src="respaldo.webp" alt="" />
           <canvas tabindex="0" role="img" aria-label="Tu torta en 3D. Arrastra o usa las flechas para girarla, más y menos para acercar."></canvas>
         </div>
+        <p class="eco" id="eco" role="status">Toca la torta para cambiarla</p>
         <div class="mandos">
           <button id="abrir" aria-pressed="false">Sacar un trozo</button>
+          <button id="velas">Encender velas</button>
           <button id="sorpresa">Sorpréndeme</button>
         </div>
       </div>
@@ -33,7 +35,7 @@
         <label class="campo" for="mensaje">Mensaje del letrero
           <input id="mensaje" name="mensaje" maxlength="16" autocomplete="off" value="¡Feliz día!" />
         </label>
-        <div class="cuenta">
+        <div class="cuenta difuso">
           <p><b class="num" id="precio"></b><span id="porciones"></span></p>
           <button class="principal">Pedir esta torta</button>
         </div>

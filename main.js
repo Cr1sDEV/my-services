@@ -39,12 +39,12 @@ for (const entry of document.querySelectorAll('.services details')) {
 
 // Todas las marcas de esta lista son inventadas. No agregar negocios reales.
 const demos = [
-  ['migalumbre', 'Migalumbre', 'Panadería. Mueve la hora y mira qué pan sale del horno en 3D.'],
-  ['tortamora', 'Tortamora', 'Pastelería. Diseña una torta por pisos y saca un trozo para verla por dentro.'],
-  ['rubelisca', 'Rubelisca', 'Maquillaje. Elige el tono, graba un nombre en el labial y prueba el trazo.'],
-  ['patimonte', 'Patimonte', 'Veterinaria. Crea el carnet de tu mascota y pide una hora de prueba.'],
-  ['calmalva', 'Calmalva', 'Spa. Cambia la luz, el sonido y el aroma de la sala y arma tu ritual.'],
-  ['roblenco', 'Roblenco', 'Muebles. Ajusta medidas y módulos en 3D y revisa la lista de corte.'],
+  ['migalumbre', 'Migalumbre', 'Panadería. Mueve la hora y mira cómo cambian la luz y el pan en 3D.'],
+  ['tortamora', 'Tortamora', 'Pastelería. Diseña una torta por pisos, saca un trozo y sopla las velas.'],
+  ['rubelisca', 'Rubelisca', 'Maquillaje. Graba un nombre en el labial, prueba el trazo y deja un beso.'],
+  ['patimonte', 'Patimonte', 'Veterinaria. Crea el carnet de tu mascota, descárgalo y pide una hora de prueba.'],
+  ['calmalva', 'Calmalva', 'Spa. Cambia la luz y el sonido de la sala, respira un minuto y arma tu ritual.'],
+  ['roblenco', 'Roblenco', 'Muebles. Ajusta medidas en 3D, desármalo por piezas y revisa el plano de corte.'],
 ].map(([id, title, summary]) => [id, title, `./demos/${id}/`, summary]);
 const apps = [
   [

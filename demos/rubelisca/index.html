@@ -8,10 +8,10 @@
     <meta name="robots" content="noindex" />
     <meta name="theme-color" content="#11131c" />
     <link rel="icon" href="../../assets/mark.svg" />
-    <link rel="stylesheet" href="../comun.css?v=1" />
-    <link rel="stylesheet" href="style.css?v=1" />
-    <script src="../comun.js?v=1" data-demo="rubelisca"></script>
-    <script type="module" src="app.js?v=1"></script>
+    <link rel="stylesheet" href="../comun.css?v=2" />
+    <link rel="stylesheet" href="style.css?v=2" />
+    <script src="../comun.js?v=2" data-demo="rubelisca"></script>
+    <script type="module" src="app.js?v=2"></script>
   </head>
   <body>
     <div class="aviso"><span><b>Demo ficticia.</b> Rubelisca no existe. Sus tonos y precios son inventados.</span></div>
@@ -49,11 +49,12 @@
       <section class="prueba" aria-labelledby="t-prueba">
         <div>
           <h2 id="t-prueba">Pinta antes de elegir</h2>
-          <p>Elige un fondo parecido a tu piel y desliza el dedo o el mouse. El trazo usa el tono y el acabado de arriba.</p>
+          <p>Desliza sobre la piel para hacer un trazo o tócala para dejar un beso. Usa el tono y el acabado que elegiste arriba.</p>
           <fieldset><legend>Tu piel</legend><div class="pieles" id="pieles"></div></fieldset>
-          <div class="acciones"><button id="trazo">Hacer un trazo</button><button id="limpiar">Limpiar</button></div>
+          <p class="usados" id="usados" role="status"></p>
+          <div class="acciones"><button id="trazo">Hacer un trazo</button><button id="beso">Dejar un beso</button><button id="limpiar">Limpiar</button></div>
         </div>
-        <canvas id="lienzo" width="1400" height="900" role="img" aria-label="Zona para probar el trazo del labial"></canvas>
+        <canvas id="lienzo" width="1400" height="900" role="img" aria-label="Muestra de piel con los trazos y besos que dejaste"></canvas>
       </section>
     </main>
     <footer>

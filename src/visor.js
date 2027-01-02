@@ -59,7 +59,19 @@ function escenario(canvas, { fov = 28, yaw = 0.5, pitch = 0.3, margen = 1.08, to
   const rim = new T.DirectionalLight(0xdfe8ff, 0.9);
   rim.position.set(4, 3, -5);
   scene.add(key, rim);
-  const suelo = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: 0.14 }));
+  // La sombra se desvanece antes del borde del lienzo para no verse cortada.
+  const sombra = new T.ShadowMaterial({ opacity: 0.16 });
+  const alcance = { value: 3 };
+  sombra.onBeforeCompile = (s) => {
+    s.uniforms.alcance = alcance;
+    s.vertexShader = s.vertexShader
+      .replace('void main() {', 'varying vec2 vSuelo;\nvoid main() {')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvSuelo = (modelMatrix * vec4(position, 1.0)).xz;');
+    s.fragmentShader = s.fragmentShader
+      .replace('void main() {', 'varying vec2 vSuelo;\nuniform float alcance;\nvoid main() {')
+      .replace('#include <tonemapping_fragment>', 'gl_FragColor.a *= 1.0 - smoothstep(alcance * 0.5, alcance, length(vSuelo));\n#include <tonemapping_fragment>');
+  };
+  const suelo = new T.Mesh(new T.PlaneGeometry(14, 14), sombra);
   suelo.rotation.x = -Math.PI / 2;
   suelo.position.y = -0.002;
   suelo.receiveShadow = true;
@@ -219,9 +231,46 @@ function escenario(canvas, { fov = 28, yaw = 0.5, pitch = 0.3, margen = 1.08, to
     medir();
   });
   medir();
+  // Toma limpia para el resumen final, sin importar cómo quedó girado.
+  function foto() {
+    const d = meta.dist;
+    camera.position.set(
+      Math.sin(inicio.yaw) * Math.cos(inicio.pitch) * d,
+      meta.y + Math.sin(inicio.pitch) * d,
+      Math.cos(inicio.yaw) * Math.cos(inicio.pitch) * d,
+    );
+    camera.lookAt(0, meta.y, 0);
+    renderer.render(scene, camera);
+    // Recortar el aire alrededor para que el producto llene la imagen.
+    const w = canvas.width,
+      h = canvas.height;
+    const copia = Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const g = copia.getContext('2d', { willReadFrequently: true });
+    g.drawImage(canvas, 0, 0);
+    pedir();
+    const px = g.getImageData(0, 0, w, h).data;
+    let [x0, y0, x1, y1] = [w, h, 0, 0];
+    for (let y = 0; y < h; y += 4)
+      for (let x = 0; x < w; x += 4)
+        if (px[(y * w + x) * 4 + 3] > 70) {
+          x0 = Math.min(x0, x);
+          x1 = Math.max(x1, x);
+          y0 = Math.min(y0, y);
+          y1 = Math.max(y1, y);
+        }
+    if (x1 <= x0) return;
+    const m = 12;
+    const caja = [Math.max(0, x0 - m), Math.max(0, y0 - m), Math.min(w, x1 + m), Math.min(h, y1 + m)];
+    const recorte = Object.assign(document.createElement('canvas'), { width: caja[2] - caja[0], height: caja[3] - caja[1] });
+    recorte.getContext('2d').drawImage(copia, -caja[0], -caja[1]);
+    return recorte.toDataURL('image/webp', 0.9);
+  }
   return {
     raiz,
     key,
+    rim,
+    scene,
+    foto,
     entorno: scene.environment,
     camera,
     pasos,
@@ -233,7 +282,8 @@ function escenario(canvas, { fov = 28, yaw = 0.5, pitch = 0.3, margen = 1.08, to
     suelo,
     meta,
     alTocar: (fn) => (alTocar = fn),
-    sombra(radio) {
+    sombra(radio, hasta = radio) {
+      alcance.value = hasta;
       Object.assign(key.shadow.camera, { left: -radio, right: radio, top: radio, bottom: -radio });
       key.shadow.camera.updateProjectionMatrix();
     },
@@ -332,7 +382,34 @@ export function pan(canvas, carpeta) {
   vapor.userData.sinSombra = true;
   e.raiz.add(vapor);
   e.encuadrar(1.4, 1.25, 0.42);
-  e.sombra(2.2);
+  e.sombra(2.4, 1.86);
+  // El sol cruza de izquierda a derecha. De noche alumbra la boca del horno.
+  const brasa = new T.PointLight('#ff9650', 0, 7, 1.6);
+  brasa.position.set(1.7, 0.75, 1.9);
+  e.scene.add(brasa);
+  const calido = new T.Color('#ffa45c'),
+    claro = new T.Color('#fff4e6'),
+    luna = new T.Color('#8fa4e8');
+  const luzMeta = { x: -3.2, y: 6, z: 4.2, i: 2.3, env: 0.62, fuego: 0, s: 0.16, rim: 0.9, c: claro.clone() };
+  const luz = { ...luzMeta, c: claro.clone() };
+  e.pasos.add((dt) => {
+    const k = calma.matches ? 1 : 1 - Math.exp(-dt * 6);
+    let mueve = false;
+    for (const n in luz) {
+      if (n === 'c') continue;
+      luz[n] += (luzMeta[n] - luz[n]) * k;
+      if (Math.abs(luzMeta[n] - luz[n]) > 0.004) mueve = true;
+    }
+    luz.c.lerp(luzMeta.c, k);
+    e.key.position.set(luz.x, luz.y, luz.z);
+    e.key.intensity = luz.i;
+    e.key.color.copy(luz.c);
+    e.rim.intensity = luz.rim;
+    e.scene.environmentIntensity = luz.env;
+    e.suelo.material.opacity = luz.s;
+    brasa.intensity = luz.fuego;
+    return mueve;
+  });
   let calor = 0,
     actual,
     turno = 0;
@@ -373,14 +450,158 @@ export function pan(canvas, carpeta) {
       );
     return cache.get(id);
   }
+  // Las piezas sin modelo propio se arman con las que ya existen.
+  const bandeja = (modelo, sitios) => {
+    const g = new T.Group();
+    for (const [x, z, giro, s, alto = 1] of sitios) {
+      const copia = new T.Group().add(modelo.clone());
+      copia.position.set(x, 0, z);
+      copia.rotation.y = giro;
+      copia.scale.set(s, s * alto, s);
+      g.add(copia);
+    }
+    return g;
+  };
+  function kuchen() {
+    const g = new T.Group();
+    const r = azar(58);
+    const masa = new T.MeshStandardMaterial({ color: '#d79a52', roughness: 0.82, side: T.DoubleSide });
+    const borde = new T.LatheGeometry(
+      [[0, 0], [0.78, 0], [0.84, 0.03], [0.96, 0.27], [0.95, 0.31], [0.9, 0.315], [0.86, 0.27], [0.8, 0.2], [0, 0.2]].map(
+        (p) => new T.Vector2(...p),
+      ),
+      120,
+    );
+    // Borde repulgado: el canto sube y baja como apretado con los dedos.
+    const p = borde.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const rad = Math.hypot(p.getX(i), p.getZ(i));
+      if (rad < 0.84) continue;
+      const k = 1 + Math.sin(Math.atan2(p.getZ(i), p.getX(i)) * 30) * 0.022;
+      p.setXYZ(i, p.getX(i) * k, p.getY(i), p.getZ(i) * k);
+    }
+    borde.computeVertexNormals();
+    g.add(new T.Mesh(borde, masa));
+    const jalea = new T.Mesh(
+      new T.CylinderGeometry(0.85, 0.85, 0.05, 80).translate(0, 0.225, 0),
+      new T.MeshPhysicalMaterial({ color: '#8d1230', roughness: 0.2, clearcoat: 0.8 }),
+    );
+    g.add(jalea);
+    const o = new T.Object3D();
+    const poner = (geo, mat, n, cada) => {
+      const m = new T.InstancedMesh(geo, mat, n);
+      for (let i = 0; i < n; i++) {
+        cada(i, o);
+        o.updateMatrix();
+        m.setMatrixAt(i, o.matrix);
+      }
+      g.add(m);
+    };
+    const N = 62;
+    poner(baya(), new T.MeshPhysicalMaterial({ color: '#c41c42', roughness: 0.36, clearcoat: 0.4 }), N, (i) => {
+      const a = i * 2.39996,
+        d = Math.sqrt((i + 0.5) / N) * 0.77;
+      o.position.set(Math.cos(a) * d, 0.215 + r() * 0.02, Math.sin(a) * d);
+      o.rotation.set((r() - 0.5) * 1.5, r() * TAU, (r() - 0.5) * 1.5);
+      o.scale.setScalar(0.86 + r() * 0.3);
+    });
+    poner(new T.IcosahedronGeometry(0.032, 0), new T.MeshStandardMaterial({ color: '#e9bd78', roughness: 0.9 }), 190, () => {
+      const a = r() * TAU,
+        d = Math.sqrt(r()) * 0.8;
+      o.position.set(Math.cos(a) * d, 0.35 + r() * 0.045, Math.sin(a) * d);
+      o.rotation.set(r() * 3, r() * 3, r() * 3);
+      o.scale.setScalar(0.5 + r() * 1.1);
+    });
+    activarSombras(g);
+    return g;
+  }
+  // Pan amasado: bollo bajo, dorado arriba, harinado y pinchado con tenedor.
+  function amasado() {
+    const geo = new T.SphereGeometry(1, 96, 64);
+    const p = geo.attributes.position,
+      uv = geo.attributes.uv;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        z = p.getZ(i);
+      const a = Math.atan2(z, x);
+      const rad = Math.pow(Math.hypot(x, z), 0.72) * (1 + 0.022 * Math.sin(a * 3 + 1) + 0.014 * Math.sin(a * 7));
+      const alto = y > 0 ? 0.5 * Math.pow(y, 0.78) : 0.13 * y;
+      uv.setXY(i, 0.5 + Math.cos(a) * rad * 0.47, 0.5 + Math.sin(a) * rad * 0.47);
+      p.setXYZ(i, Math.cos(a) * rad, alto + 0.13 + 0.008 * Math.sin(x * 9 + z * 7), Math.sin(a) * rad);
+    }
+    geo.computeVertexNormals();
+    const pinchazos = [[-0.3, -0.16], [0.3, -0.16], [0, 0.3], [0, -0.02], [-0.26, 0.2], [0.26, 0.2], [0, -0.36]];
+    const pintar = (relieve) =>
+      lienzo(768, 768, (g, w) => {
+        const r = azar(91);
+        const s = g.createRadialGradient(w / 2, w / 2, 20, w / 2, w / 2, w * 0.48);
+        const c = relieve ? ['#9a9a9a', '#9a9a9a', '#8a8a8a', '#808080'] : ['#c47f38', '#d0914a', '#e6bd84', '#f0d7ad'];
+        [0, 0.52, 0.84, 1].forEach((t, i) => s.addColorStop(t, c[i]));
+        g.fillStyle = s;
+        g.fillRect(0, 0, w, w);
+        for (let i = 0; i < 2600; i++) {
+          const a = r() * TAU,
+            d = Math.sqrt(r()) * w * 0.48;
+          g.globalAlpha = relieve ? 0.1 : 0.05 + r() * 0.13;
+          g.fillStyle = relieve ? (r() > 0.5 ? '#fff' : '#000') : r() > 0.45 ? '#8c4d1c' : '#fff3dc';
+          g.beginPath();
+          g.ellipse(w / 2 + Math.cos(a) * d, w / 2 + Math.sin(a) * d, 2 + r() * 9, 1 + r() * 6, r() * 3, 0, TAU);
+          g.fill();
+        }
+        g.globalAlpha = relieve ? 1 : 0.85;
+        g.fillStyle = relieve ? '#101010' : '#5f3212';
+        for (const [x, y] of pinchazos) {
+          g.beginPath();
+          g.ellipse(w * (0.5 + x * 0.62), w * (0.5 + y * 0.62), 9, 8, 0, 0, TAU);
+          g.fill();
+        }
+        g.globalAlpha = 1;
+      }, !relieve);
+    const mat = new T.MeshStandardMaterial({ map: pintar(false), bumpMap: pintar(true), bumpScale: 5, roughness: 0.78 });
+    const g = new T.Group();
+    for (const [x, y, z, giro, s, cae] of [[-0.5, 0, 0.24, 0.3, 0.5, 0], [0.53, 0, 0.3, 2.2, 0.49, 0], [0.02, 0, -0.55, 4, 0.5, 0], [0.04, 0.27, 0.02, 1.2, 0.47, 0.13]]) {
+      const pan = new T.Mesh(geo, mat);
+      pan.position.set(x, y, z);
+      pan.rotation.set(cae, giro, 0);
+      pan.scale.setScalar(s);
+      g.add(pan);
+    }
+    activarSombras(g);
+    return g;
+  }
+  const armados = {
+    amasado: async () => amasado(),
+    queso: async () => bandeja(await cargar('empanada'), [[-0.02, 0.42, 0.25, 0.74], [0.1, -0.44, -0.35, 0.74]]),
+    kuchen: async () => kuchen(),
+  };
+  const listos = {};
+  const traer = (id) => (armados[id] ? (listos[id] ??= armados[id]()) : cargar(id));
   return {
     ...e,
+    luz(hora) {
+      const t = clamp((hora - 6.3) / 13, 0, 1);
+      const alto = Math.sin(t * Math.PI);
+      const noche = hora < 6.9 ? clamp((6.9 - hora) / 0.5, 0, 1) : clamp((hora - 18.7) / 0.6, 0, 1);
+      Object.assign(luzMeta, {
+        x: -Math.cos(t * Math.PI) * 5.4,
+        y: 1.7 + alto * 4.9,
+        z: 3.9 + alto * 0.3,
+        i: (1.9 + alto * 0.6) * (1 - noche) + 0.5 * noche,
+        env: 0.62 - 0.2 * noche,
+        fuego: noche * 10,
+        s: 0.16 + noche * 0.16,
+        rim: 0.9 - noche * 0.35,
+      });
+      luzMeta.c.copy(calido).lerp(claro, clamp(alto * 1.5, 0, 1)).lerp(luna, noche);
+      e.pedir();
+    },
     async mostrar(id, caliente) {
       const mio = ++turno;
       calor = caliente ? 1 : 0;
       e.pedir();
       if (id === actual) return;
-      const modelo = await cargar(id);
+      const modelo = await traer(id);
       if (mio !== turno) return;
       actual = id;
       pieza.clear();
@@ -555,7 +776,14 @@ function merengue() {
   return g;
 }
 
-export function torta(canvas, paleta) {
+// Mancha suave para llamas, resplandor y humo.
+function mancha(draw) {
+  const map = lienzo(128, 256, draw);
+  const m = new T.SpriteMaterial({ map, transparent: true, depthWrite: false, toneMapped: false });
+  m.userData.fijo = true;
+  return m;
+}
+export function torta(canvas, paleta, alTocar) {
   const e = escenario(canvas, { yaw: 0.42, pitch: 0.34, margen: 0.93 });
   e.sombra(2.9);
   const loza = new T.Mesh(
@@ -577,8 +805,127 @@ export function torta(canvas, paleta) {
   const radios = [1.24, 0.9, 0.58],
     altos = [0.84, 0.74, 0.64];
 
-  function repartir(geo, mat, sitios) {
+  /* Velas: la pieza queda a oscuras y las llamas son la única luz cercana. */
+  const fuego = mancha((g, w, h) => {
+    const s = g.createRadialGradient(w / 2, h * 0.72, 4, w / 2, h * 0.62, h * 0.5);
+    s.addColorStop(0, '#fffbe6');
+    s.addColorStop(0.3, '#ffd45e');
+    s.addColorStop(0.62, '#ff8a24');
+    s.addColorStop(1, '#ff5a1000');
+    g.fillStyle = s;
+    g.beginPath();
+    g.moveTo(w / 2, 6);
+    g.bezierCurveTo(w * 0.62, h * 0.3, w * 0.9, h * 0.52, w * 0.84, h * 0.76);
+    g.bezierCurveTo(w * 0.78, h * 0.98, w * 0.22, h * 0.98, w * 0.16, h * 0.76);
+    g.bezierCurveTo(w * 0.1, h * 0.52, w * 0.38, h * 0.3, w / 2, 6);
+    g.fill();
+  });
+  const redondo = (color) => (g, w, h) => {
+    g.scale(1, h / w);
+    const s = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+    s.addColorStop(0, color);
+    s.addColorStop(1, color.slice(0, 7) + '00');
+    g.fillStyle = s;
+    g.fillRect(0, 0, w, w);
+  };
+  const halo = mancha(redondo('#ffb04acc'));
+  halo.blending = T.AdditiveBlending;
+  halo.opacity = 0.34;
+  const humo = mancha(redondo('#f4ecff90'));
+  const cera = ['#fff6e2', '#f7b7c6', '#fff6e2', '#c8b3dd', '#fff6e2', '#f7b7c6'].map((color) => {
+    const m = new T.MeshStandardMaterial({ color, roughness: 0.5, emissive: '#ff8a3a', emissiveIntensity: 0 });
+    m.userData.fijo = true;
+    return m;
+  });
+  const mecha = new T.MeshBasicMaterial({ color: '#2b1a16' });
+  mecha.userData.fijo = true;
+  const lumbre = new T.PointLight('#ffa348', 0, 7, 1.4);
+  e.raiz.add(lumbre);
+  let velas = [],
+    conVelas = false,
+    encendidas = false,
+    penumbra = 0,
+    alApagar;
+  function ponerVelas(y, r) {
+    velas = [];
+    if (!conVelas) return;
+    // Todas van delante del letrero y fuera del corte del trozo.
+    [-1.5, -0.98, -0.54, 0.54, 0.98, 1.5].forEach((a, i) => {
+      const d = Math.min(0.4, r * 0.46);
+      const g = new T.Group();
+      g.position.set(Math.sin(a) * d * 1.25, y, Math.cos(a) * d);
+      const alto = 0.34 + (i % 3) * 0.045;
+      const palo = new T.Mesh(new T.CylinderGeometry(0.023, 0.023, alto, 16).translate(0, alto / 2, 0), cera[i]);
+      const hilo = new T.Mesh(new T.CylinderGeometry(0.003, 0.003, 0.035, 5).translate(0, alto + 0.015, 0), mecha);
+      const llama = new T.Sprite(fuego),
+        brillo = new T.Sprite(halo),
+        pluma = new T.Sprite(humo);
+      llama.center.set(0.5, 0.08);
+      llama.position.y = alto + 0.015;
+      brillo.position.y = alto + 0.07;
+      pluma.position.y = alto + 0.06;
+      for (const s of [llama, brillo, pluma]) s.userData.sinSombra = true;
+      g.add(palo, hilo, brillo, llama, pluma);
+      grupo.add(g);
+      velas.push({ llama, brillo, pluma, alto, vida: encendidas ? 1 : 0, humo: 1, espera: 0, fase: i * 1.7 });
+    });
+    lumbre.position.set(0, 0.535 + y + 0.42, 0.5);
+  }
+  e.pasos.add((dt, now) => {
+    const meta = encendidas ? 1 : 0;
+    penumbra += (meta - penumbra) * (calma.matches ? 1 : 1 - Math.exp(-dt * (encendidas ? 4.5 : 2.6)));
+    if (Math.abs(meta - penumbra) < 0.002) penumbra = meta;
+    let arde = 0,
+      mueve = penumbra !== meta;
+    for (const v of velas) {
+      if (v.espera > 0) {
+        v.espera -= dt;
+        mueve = true;
+      } else {
+        const fin = encendidas ? 1 : 0;
+        if (v.vida !== fin) {
+          if (!fin && v.vida === 1) v.humo = 0;
+          v.vida = calma.matches ? fin : clamp(v.vida + Math.sign(fin - v.vida) * dt * 5, 0, 1);
+          mueve = true;
+        }
+      }
+      if (v.humo < 1) {
+        v.humo = calma.matches ? 1 : Math.min(1, v.humo + dt / 1.5);
+        mueve = true;
+      }
+      const tirita = calma.matches ? 0 : Math.sin(now / 83 + v.fase) * 0.09 + Math.sin(now / 47 + v.fase * 3) * 0.05;
+      const s = v.vida;
+      v.llama.visible = v.brillo.visible = s > 0.01;
+      v.llama.scale.set(0.082 * s * (1 - tirita * 0.5), 0.2 * s * (1 + tirita), 1);
+      v.brillo.scale.setScalar(0.72 * s * (1 + tirita * 0.4));
+      v.pluma.visible = v.humo < 1 && v.humo > 0;
+      v.pluma.position.set(Math.sin(v.humo * 5 + v.fase) * 0.05, v.alto + 0.06 + v.humo * 0.55, 0);
+      v.pluma.scale.set(0.05 + v.humo * 0.16, 0.14 + v.humo * 0.34, 1);
+      arde += s / 6;
+      if (s > 0 && !calma.matches) mueve = true;
+    }
+    for (const m of cera) m.emissiveIntensity = arde * 0.34;
+    lumbre.intensity = arde * 6.2 * (calma.matches ? 1 : 1 + Math.sin(now / 90) * 0.05 + Math.sin(now / 61) * 0.04);
+    e.key.intensity = 2.3 - penumbra * 2.02;
+    e.rim.intensity = 0.9 - penumbra * 0.5;
+    e.scene.environmentIntensity = 0.62 - penumbra * 0.45;
+    if (!encendidas && penumbra < 0.06 && alApagar) {
+      alApagar();
+      alApagar = null;
+    }
+    return mueve;
+  });
+  e.alTocar((ev) => {
+    if (encendidas) return alTocar?.('velas');
+    const partes = [];
+    grupo.traverse((o) => o.userData.parte && partes.push(o));
+    const hit = e.rayo(ev, partes);
+    if (hit) alTocar?.(hit.object.userData.parte);
+  });
+
+  function repartir(geo, mat, sitios, parte = 'adorno') {
     const mesh = new T.InstancedMesh(geo, mat, sitios.length);
+    mesh.userData.parte = parte;
     const o = new T.Object3D();
     sitios.forEach((s, i) => {
       o.position.set(s.x, s.y, s.z);
@@ -664,6 +1011,7 @@ export function torta(canvas, paleta) {
       new T.MeshStandardMaterial({ map, alphaTest: 0.5, roughness: 0.6, side: T.DoubleSide }),
     );
     placa.position.set(0, y + 0.56, -0.06);
+    placa.userData.parte = 'mensaje';
     grupo.add(placa);
     const palo = new T.CylinderGeometry(0.012, 0.012, 0.62, 10);
     const d = Math.min(0.3, (w * escala) / 3);
@@ -675,6 +1023,17 @@ export function torta(canvas, paleta) {
   }
   return {
     ...e,
+    encender() {
+      conVelas = encendidas = true;
+      alApagar = null;
+    },
+    // Se apagan de izquierda a derecha, como con un soplido.
+    soplar(listo) {
+      encendidas = false;
+      alApagar = listo;
+      velas.forEach((v, i) => (v.espera = calma.matches ? 0 : i * 0.07));
+      e.pedir();
+    },
     armar(o, suave = false) {
       liberar(grupo);
       const abierto = o.abierta ? CORTE : 0.0001;
@@ -695,6 +1054,7 @@ export function torta(canvas, paleta) {
           crema,
         );
         cuerpo.position.y = y;
+        cuerpo.userData.parte = 'cobertura';
         grupo.add(cuerpo);
         if (o.acabado === 'perlas') {
           const n = Math.round(r * 46);
@@ -704,7 +1064,7 @@ export function torta(canvas, paleta) {
             const a = abierto / 2 + 0.03 + (k / n) * (TAU - abierto - 0.03);
             sitios.push({ x: Math.sin(a) * (r + 0.012), y: y + 0.042, z: Math.cos(a) * (r + 0.012) });
           }
-          repartir(g, crema.clone(), sitios);
+          repartir(g, crema.clone(), sitios, 'acabado');
         }
         if (capas) {
           const b = 0.07;
@@ -722,6 +1082,7 @@ export function torta(canvas, paleta) {
             const m = new T.Mesh(cara, capas);
             m.rotation.y = (lado * abierto) / 2 - Math.PI / 2;
             m.position.y = y;
+            m.userData.parte = 'sabor';
             grupo.add(m);
           }
         }
@@ -737,6 +1098,7 @@ export function torta(canvas, paleta) {
             }),
           );
           salsa.position.y = y;
+          salsa.userData.parte = 'chorreo';
           grupo.add(salsa);
         }
         y += h;
@@ -750,6 +1112,7 @@ export function torta(canvas, paleta) {
         }
       }
       if (o.mensaje) letrero(o.mensaje, y, 1.55);
+      ponerVelas(y + (o.chorreo === 'sin' ? 0 : 0.016), o.pisos === 1 ? 1.16 : radios[o.pisos - 1]);
       activarSombras(grupo);
       const alto = 0.535 + y + (o.mensaje ? 0.85 : 0.22);
       e.encuadrar(1.63, alto, alto / 2);
@@ -1027,24 +1390,98 @@ export function mueble(canvas, acabados, alElegir) {
     s.renderOrder = 9;
     return s;
   }
+  // Figura de 1,70 m para entender el tamaño de un vistazo.
+  const figura = new T.Mesh(
+    new T.PlaneGeometry(1.7 / 3, 1.7),
+    new T.MeshBasicMaterial({
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      map: lienzo(300, 900, (g) => {
+        g.fillStyle = '#24463a';
+        g.beginPath();
+        g.ellipse(150, 58, 35, 45, 0, 0, TAU);
+        g.fill();
+        g.beginPath();
+        g.moveTo(134, 92);
+        for (const lado of [0, 1]) {
+          const x = (v) => (lado ? 300 - v : v);
+          const puntos = [
+            [134, 112, 128, 124, 104, 131], [78, 139, 74, 168, 70, 214], [64, 290, 60, 360, 57, 424],
+            [55, 448, 60, 466, 70, 464], [79, 460, 80, 440, 83, 420], [90, 360, 97, 300, 103, 246],
+            [106, 300, 106, 340, 101, 396], [94, 480, 103, 600, 108, 700], [111, 770, 113, 820, 112, 858],
+            [92, 872, 86, 882, 90, 894], [110, 897, 130, 897, 143, 893], [146, 840, 145, 760, 146, 690],
+            [147, 610, 149, 540, 150, 486],
+          ];
+          if (!lado) for (const [a, b, d, f, h, i] of puntos) g.bezierCurveTo(a, b, d, f, h, i);
+          else
+            for (let k = puntos.length - 1; k >= 0; k--) {
+              const [a, b, d, f] = puntos[k];
+              const fin = k ? puntos[k - 1].slice(4) : [134, 92];
+              g.bezierCurveTo(x(d), f, x(a), b, x(fin[0]), fin[1]);
+            }
+        }
+        g.fill();
+      }),
+    }),
+  );
+  figura.position.y = 0.85;
+  figura.visible = false;
+  e.raiz.add(figura);
   let moviles = [],
+    sueltas = [],
+    decoracion = [],
+    cotas = [],
     toques = [],
+    medidas,
     abrir = 0,
-    abierto = 0;
+    abierto = 0,
+    desarmar = 0,
+    separado = 0,
+    acompañar = 0;
+  const hacia = (v, meta, dt, dur) => (calma.matches ? meta : v + clamp(meta - v, -dt / dur, dt / dur));
   e.pasos.add((dt) => {
-    if (abierto === abrir) return false;
-    abierto = calma.matches ? abrir : abierto + clamp(abrir - abierto, -dt / 0.7, dt / 0.7);
-    mover();
-    return true;
+    const o = figura.material.opacity;
+    figura.material.opacity = hacia(o, acompañar * 0.42, dt, 0.7);
+    figura.visible = figura.material.opacity > 0.005;
+    figura.rotation.y = Math.atan2(e.camera.position.x - figura.position.x, e.camera.position.z);
+    const quieto = abierto === abrir && separado === desarmar;
+    if (!quieto) {
+      abierto = hacia(abierto, abrir, dt, 0.7);
+      separado = hacia(separado, desarmar, dt, 0.95);
+      mover();
+    }
+    return !quieto || o !== figura.material.opacity;
   });
+  const suave = (v) => v * v * (3 - 2 * v);
   function mover() {
-    const t = abierto * abierto * (3 - 2 * abierto);
+    const t = suave(abierto),
+      s = suave(separado);
+    for (const p of sueltas) p.obj.position.copy(p.base).addScaledVector(p.sale, s);
     for (const m of moviles) {
-      if (m.cajon) m.obj.position.z = m.z + t * m.cajon;
+      if (m.cajon) m.obj.position.z += t * m.cajon;
       else m.obj.rotation.y = -t * 1.75 * m.signo;
     }
+    for (const a of decoracion) {
+      a.visible = s < 0.3;
+      a.scale.setScalar(a.userData.escala * Math.max(0.001, 1 - s / 0.3));
+    }
+    for (const c of cotas) c.visible = s < 0.05;
+  }
+  function encuadrarMueble() {
+    if (!medidas) return;
+    const { W, H, D } = medidas;
+    const extra = acompañar ? 0.62 : 0;
+    const abre = desarmar ? 1.3 : 1;
+    grupo.position.x = -extra / 2;
+    figura.position.x = W / 2 + 0.4 - extra / 2;
+    const radio = Math.hypot((W * abre + extra) / 2 + 0.1, (D / 2) * (desarmar ? 2.6 : 1));
+    const alto = Math.max(H * (desarmar ? 1.3 : 1), acompañar ? 1.72 : 0);
+    e.sombra(Math.max(radio, alto) * 1.25);
+    e.encuadrar(radio, alto + 0.1, alto / 2);
   }
   e.alTocar((ev) => {
+    if (desarmar) return;
     const hit = e.rayo(ev, toques);
     if (hit) alElegir(hit.object.userData.celda);
   });
@@ -1054,10 +1491,23 @@ export function mueble(canvas, acabados, alElegir) {
       abrir = si ? 1 : 0;
       e.pedir();
     },
+    desarmar(si) {
+      desarmar = si ? 1 : 0;
+      encuadrarMueble();
+      e.pedir();
+    },
+    persona(si) {
+      acompañar = si ? 1 : 0;
+      encuadrarMueble();
+      e.pedir();
+    },
     armar({ ancho, alto, fondo, columnas, filas, celdas, acabado, frente }) {
       liberar(grupo);
       moviles = [];
       toques = [];
+      sueltas = [];
+      decoracion = [];
+      cotas = [];
       const W = ancho / 100,
         H = alto / 100,
         D = fondo / 100,
@@ -1065,25 +1515,25 @@ export function mueble(canvas, acabados, alElegir) {
       const cuerpo = H - P;
       const cw = (W - G * (columnas + 1)) / columnas,
         ch = (cuerpo - G * (filas + 1)) / filas;
-      const piezas = [
-        tablero(W, G, D, 0, P + G / 2, 0),
-        tablero(W, G, D, 0, H - G / 2, 0),
-        tablero(G, cuerpo - 2 * G, D, -W / 2 + G / 2, P + cuerpo / 2, 0),
-        tablero(G, cuerpo - 2 * G, D, W / 2 - G / 2, P + cuerpo / 2, 0),
-      ];
-      for (let c = 1; c < columnas; c++)
-        piezas.push(tablero(G, cuerpo - 2 * G, D - 0.012, -W / 2 + G / 2 + c * (cw + G), P + cuerpo / 2, -0.006));
+      // Cada pieza conserva su lugar y sabe hacia dónde sale al desarmar.
+      const soltar = (obj, x, y, sz = 0) => {
+        sueltas.push({ obj, base: obj.position.clone(), sale: new T.Vector3(x * 0.34, (y - P) * 0.27 + 0.06, sz) });
+        grupo.add(obj);
+        return obj;
+      };
+      const pieza = (w, h, d, x, y, z, sz) => {
+        const m = new T.Mesh(tablero(w, h, d), material(acabado));
+        m.position.set(x, y, z);
+        soltar(m, x, y, sz);
+      };
+      pieza(W, G, D, 0, P + G / 2, 0);
+      pieza(W, G, D, 0, H - G / 2, 0);
+      for (const lado of [-1, 1]) pieza(G, cuerpo - 2 * G, D, lado * (W / 2 - G / 2), P + cuerpo / 2, 0);
+      for (let c = 1; c < columnas; c++) pieza(G, cuerpo - 2 * G, D - 0.012, -W / 2 + G / 2 + c * (cw + G), P + cuerpo / 2, -0.006);
       for (let c = 0; c < columnas; c++)
         for (let f = 1; f < filas; f++)
-          piezas.push(
-            tablero(cw, G, D - 0.014, -W / 2 + G + cw / 2 + c * (cw + G), P + G / 2 + f * (ch + G), -0.007),
-          );
-      const estructura = new T.Mesh(mergeGeometries(piezas), material(acabado));
-      piezas.forEach((g) => g.dispose());
-      grupo.add(estructura);
-      const atras = new T.Mesh(tablero(W - 0.01, cuerpo - 0.01, 0.006), material(acabado));
-      atras.position.set(0, P + cuerpo / 2, -D / 2 + 0.006);
-      grupo.add(atras);
+          pieza(cw, G, D - 0.014, -W / 2 + G + cw / 2 + c * (cw + G), P + G / 2 + f * (ch + G), -0.007);
+      pieza(W - 0.01, cuerpo - 0.01, 0.006, 0, P + cuerpo / 2, -D / 2 + 0.006, -0.45);
       // Base metálica con cuatro patas y travesaños.
       const fierros = [];
       const px = W / 2 - 0.05,
@@ -1112,6 +1562,8 @@ export function mueble(canvas, acabados, alElegir) {
             const a = adorno(i, cw, ch, 0);
             a.position.x += x;
             a.position.y = y - ch / 2;
+            a.userData.escala = a.scale.x;
+            decoracion.push(a);
             grupo.add(a);
           } else if (tipo === 'puerta') {
             const izquierda = c < columnas / 2;
@@ -1127,7 +1579,7 @@ export function mueble(canvas, acabados, alElegir) {
               hojaPuerta.position.x = -(cw - 0.004);
               tirador.position.x = -(cw - 0.04);
             }
-            grupo.add(bisagra);
+            soltar(bisagra, x, y, 0.55);
             moviles.push({ obj: bisagra, signo: izquierda ? 1 : -1 });
           } else {
             const n = ch > 0.3 ? 2 : 1;
@@ -1147,8 +1599,8 @@ export function mueble(canvas, acabados, alElegir) {
               ];
               cajon.add(cara, tirador, new T.Mesh(mergeGeometries(interior), material('roble')));
               interior.forEach((g) => g.dispose());
-              grupo.add(cajon);
-              moviles.push({ obj: cajon, z: 0, cajon: D * (k ? 0.4 : 0.62) });
+              soltar(cajon, x, cy, 0.55);
+              moviles.push({ obj: cajon, cajon: D * (k ? 0.4 : 0.62) });
             }
           }
         }
@@ -1162,7 +1614,9 @@ export function mueble(canvas, acabados, alElegir) {
         [W / 2, 0.004, z - 0.04], [W / 2, 0.004, z + 0.04], [lx, 0, D / 2], [lx, H, D / 2],
         [lx - 0.035, 0, D / 2], [lx + 0.035, 0, D / 2], [lx - 0.035, H, D / 2], [lx + 0.035, H, D / 2],
       ].map((v) => new T.Vector3(...v));
-      grupo.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), linea));
+      const lineas = new T.LineSegments(new T.BufferGeometry().setFromPoints(pts), linea);
+      cotas.push(lineas);
+      grupo.add(lineas);
       const escala = Math.max(W, H) * 0.22;
       const r1 = rotulo(ancho + ' cm'),
         r2 = rotulo(alto + ' cm');
@@ -1170,12 +1624,12 @@ export function mueble(canvas, acabados, alElegir) {
       r2.position.set(lx, H / 2, D / 2);
       for (const s of [r1, r2]) {
         s.scale.set(escala, escala * 0.311, 1);
+        cotas.push(s);
         grupo.add(s);
       }
       mover();
-      const radio = Math.hypot(W / 2 + 0.16, D / 2);
-      e.sombra(Math.max(radio, H) * 1.25);
-      e.encuadrar(radio, H + 0.1, H / 2);
+      medidas = { W, H, D };
+      encuadrarMueble();
     },
   };
 }

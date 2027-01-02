@@ -18,14 +18,14 @@ El visitante puede copiar la solicitud, imprimirla, guardarla como PDF desde el 
 
 El monitor y las tarjetas muestran seis marcas inventadas. No representan a clientes ni a negocios reales. Cada página lo indica en la franja superior, usa `noindex` y no incluye direcciones, teléfonos ni reseñas.
 
-- **Migalumbre**, panadería. La hora cambia el cielo, el pan en 3D y la bolsa.
-- **Tortamora**, pastelería. Diseñador de tortas en 3D con corte para ver el interior.
-- **Rubelisca**, maquillaje. Labial en 3D con tono, acabado, nombre grabado y zona para pintar.
-- **Patimonte**, veterinaria. Carnet ilustrado y reserva de una hora.
-- **Calmalva**, spa. Luz, sonido y aroma de la sala, y un ritual por minutos. El sonido se sintetiza en el navegador y empieza solo al elegirlo.
-- **Roblenco**, muebles. Medidas y módulos en 3D con precio y lista de corte.
+- **Migalumbre**, panadería. La hora mueve el sol, la luz y el pan en 3D. El retiro espera a lo último que sale del horno.
+- **Tortamora**, pastelería. Diseñador de tortas en 3D. Se puede tocar cada parte para cambiarla, sacar un trozo y soplar las velas.
+- **Rubelisca**, maquillaje. Labial en 3D con tono, acabado y nombre grabado. En la piel de prueba se desliza para pintar y se toca para dejar un beso.
+- **Patimonte**, veterinaria. Mascota ilustrada que sigue el puntero y reacciona al cariño, carnet descargable y reserva de una hora.
+- **Calmalva**, spa. Luz, sonido y aroma de la sala, un minuto de respiración guiada y un ritual por minutos. El sonido se sintetiza en el navegador y empieza solo al elegirlo.
+- **Roblenco**, muebles. Medidas y módulos en 3D con precio. Se desarma por piezas, se compara con una persona y genera el plano de corte.
 
-Cada demo vive en `demos/<id>/` con su `index.html`, `style.css` y `app.js`. `demos/comun.js` y `demos/comun.css` tienen el regreso al computador y el resumen final. El visor de `src/visor.js` se compila en `demos/visor.js`. Los pedidos y reservas son de prueba, no se envían ni se guardan.
+Cada demo vive en `demos/<id>/` con su `index.html`, `style.css` y `app.js`. `demos/comun.js` y `demos/comun.css` tienen el regreso al computador y el resumen final, que toma letra y color de las variables `--cierre-*` de cada marca. El visor de `src/visor.js` se compila en `demos/visor.js`. Los pedidos y reservas son de prueba, no se envían ni se guardan.
 
 Para agregar otra, usa un nombre inventado y búscalo antes para confirmar que no pertenece a un negocio. Súmala a `demos` en `main.js`, a `known` en `index.html` y guarda `assets/<id>-screen.webp` (960 × 705) y `assets/<id>.webp` (1036 × 700). No uses logos, fotos de productos, direcciones ni reseñas de terceros.
 

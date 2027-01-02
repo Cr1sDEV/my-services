@@ -1,4 +1,4 @@
-import { torta } from '../visor.js?v=1';
+import { torta } from '../visor.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const { finish, pesos } = window.Demo;
@@ -31,9 +31,9 @@ const grupos = [
   ['adorno', 'Encima', { frutos: { nombre: 'Frutos rojos' }, flores: { nombre: 'Flores' }, merengues: { nombre: 'Merengues' }, chocolate: { nombre: 'Bombones' } }],
 ];
 const recetas = {
-  'Bosque bajo': { texto: 'Dos pisos de chocolate con moras y frambuesas.', o: { pisos: 2, sabor: 'chocolate', cobertura: 'crema', acabado: 'espatula', chorreo: 'chocolate', adorno: 'frutos' } },
-  'Siesta de abril': { texto: 'Tres pisos de vainilla cubiertos de flores.', o: { pisos: 3, sabor: 'vainilla', cobertura: 'rosa', acabado: 'perlas', chorreo: 'sin', adorno: 'flores' } },
-  'Nube morada': { texto: 'Zanahoria, crema de mora y merengues.', o: { pisos: 2, sabor: 'zanahoria', cobertura: 'mora', acabado: 'liso', chorreo: 'manjar', adorno: 'merengues' } },
+  'Bosque bajo': { foto: 'bosque', texto: 'Dos pisos de chocolate con moras y frambuesas.', o: { pisos: 2, sabor: 'chocolate', cobertura: 'crema', acabado: 'espatula', chorreo: 'chocolate', adorno: 'frutos' } },
+  'Siesta de abril': { foto: 'siesta', texto: 'Tres pisos de vainilla cubiertos de flores.', o: { pisos: 3, sabor: 'vainilla', cobertura: 'rosa', acabado: 'perlas', chorreo: 'sin', adorno: 'flores' } },
+  'Nube morada': { foto: 'nube', texto: 'Zanahoria, crema de mora y merengues.', o: { pisos: 2, sabor: 'zanahoria', cobertura: 'mora', acabado: 'liso', chorreo: 'manjar', adorno: 'merengues' } },
 };
 const form = $('receta');
 const estado = { ...recetas['Bosque bajo'].o, mensaje: '¡Feliz día!', abierta: false };
@@ -71,6 +71,37 @@ form.addEventListener('change', (e) => {
   if (e.target.name === 'sabor') estado.abierta = true;
   actualizar();
 });
+const eco = (texto) => ($('eco').textContent = texto);
+// Tocar una parte de la torta pasa a su siguiente opción.
+function tocar(parte) {
+  if (parte === 'velas') return soplar();
+  if (parte === 'mensaje') return $('mensaje').focus();
+  const [, titulo, lista] = grupos.find((g) => g[0] === parte);
+  const claves = Object.keys(lista);
+  estado[parte] = claves[(claves.indexOf(String(estado[parte])) + 1) % claves.length];
+  actualizar();
+  eco(`${titulo}: ${lista[estado[parte]].nombre}`);
+}
+let prendidas = false;
+function prender(si) {
+  prendidas = si;
+  document.querySelector('.vitrina').classList.toggle('penumbra', si);
+  $('velas').textContent = si ? 'Soplar las velas' : 'Encender velas';
+}
+function soplar() {
+  if (!prendidas) return;
+  prender(false);
+  eco('Deseo pedido');
+  visor?.soplar(() => eco('Toca la torta para cambiarla'));
+}
+$('velas').onclick = () => {
+  if (prendidas) return soplar();
+  prender(true);
+  visor?.encender();
+  visor?.centrar();
+  actualizar(true);
+  eco('Pide un deseo');
+};
 let espera;
 $('mensaje').oninput = (e) => {
   estado.mensaje = e.target.value.trim();
@@ -90,11 +121,10 @@ $('sorpresa').onclick = () => {
   actualizar();
 };
 $('recetas').innerHTML = Object.entries(recetas)
-  .map(([n, { texto, o }]) => {
-    const c = paleta.cobertura[o.cobertura].color,
-      ch = paleta.chorreo[o.chorreo].color || c;
-    return `<button data-receta="${n}"><div class="capas" aria-hidden="true">${[64, 104, 148].slice(3 - o.pisos).map((w) => `<i style="width:${w}px;background:${c};border-color:${ch}"></i>`).join('')}</div><h3>${n}</h3><p>${texto}</p><span>Usar esta receta</span></button>`;
-  })
+  .map(
+    ([n, { texto, foto }]) =>
+      `<button data-receta="${n}"><img src="recetas/${foto}.webp" width="560" height="520" alt="" loading="lazy"><h3>${n}</h3><p>${texto}</p><span>Usar esta receta</span></button>`,
+  )
   .join('');
 $('recetas').onclick = (e) => {
   const b = e.target.closest('button');
@@ -106,9 +136,11 @@ $('recetas').onclick = (e) => {
 };
 form.onsubmit = (e) => {
   e.preventDefault();
+  document.documentElement.style.setProperty('--cierre-fondo', prendidas ? '#2b1229' : '#c9dca4');
   finish({
     title: 'Tu torta está diseñada',
     note: 'La pastelería recibiría la receta exacta.',
+    image: visor?.foto(),
     rows: [
       ['Tamaño', `${estado.pisos} ${estado.pisos == 1 ? 'piso' : 'pisos'}, ${base[estado.pisos][1]} personas`],
       ['Por dentro', nombre('sabor', estado.sabor)],
@@ -123,9 +155,10 @@ form.onsubmit = (e) => {
 actualizar();
 document.fonts.load('60px Caprasimo').finally(() => {
   try {
-    visor = torta(document.querySelector('#visor canvas'), paleta);
+    visor = torta(document.querySelector('#visor canvas'), paleta, tocar);
     actualizar(true);
   } catch {
+    $('velas').hidden = $('eco').hidden = true;
     document.querySelector('#visor canvas').hidden = true;
   }
 });

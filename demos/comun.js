@@ -57,7 +57,7 @@
 
   // Resumen final. Ningún dato sale del navegador.
   let dialog;
-  function finish({ title, rows, note }) {
+  function finish({ title, rows, note, image }) {
     if (!dialog) {
       dialog = document.createElement('dialog');
       dialog.className = 'cierre';
@@ -67,7 +67,7 @@
       });
       document.body.append(dialog);
     }
-    dialog.innerHTML = `<div class="cierre-caja">
+    dialog.innerHTML = `<img class="cierre-foto" alt="" hidden><div class="cierre-caja">
       <h2 id="cierre-titulo" tabindex="-1"></h2>
       <p class="cierre-nota"></p>
       <dl></dl>
@@ -78,6 +78,7 @@
       </div></div>`;
     dialog.querySelector('h2').textContent = title;
     dialog.querySelector('.cierre-nota').textContent = note || '';
+    if (image) Object.assign(dialog.querySelector('img'), { src: image, hidden: false });
     const list = dialog.querySelector('dl');
     for (const [term, value] of rows) {
       const dt = document.createElement('dt'),

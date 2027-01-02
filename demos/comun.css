@@ -43,10 +43,17 @@ h1, h2, h3 { text-wrap: balance; font-weight: 400; }
 .visor .respaldo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity .35s; }
 .visor.listo .respaldo { opacity: 0; }
 
-.cierre { width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 20px; background: #fff; color: #16181f; box-shadow: 0 30px 80px #0006; overscroll-behavior: contain; }
+.cierre { width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 20px; background: #fff; color: #16181f; overflow-y: auto; box-shadow: 0 30px 80px #0006; overscroll-behavior: contain; }
 .cierre::backdrop { background: #0c0e17b3; }
+.cierre-foto { width: 100%; height: clamp(110px, 21dvh, 220px); padding: 14px 20px 0; object-fit: contain; background: var(--cierre-fondo, #eef0f6); }
 .cierre-caja { padding: 28px; }
-.cierre h2 { font: 700 25px/1.2 DM, Arial, sans-serif; letter-spacing: -.02em; outline: none; }
+.cierre[open] { animation: asomar .28s cubic-bezier(.23, 1, .32, 1); }
+.cierre[open]::backdrop { animation: aclarar .28s ease-out; }
+@keyframes asomar { from { opacity: 0; transform: translateY(18px) scale(.98); } }
+@keyframes aclarar { from { opacity: 0; } }
+/* El contenido se desvanece antes de pasar bajo la barra fija de precio. */
+.difuso::before { content: ''; position: absolute; inset: auto 0 100%; height: 34px; pointer-events: none; background: linear-gradient(transparent, var(--barra)); }
+.cierre h2 { font: var(--cierre-letra, 700 25px/1.2 DM, Arial, sans-serif); letter-spacing: -.02em; outline: none; }
 .cierre-nota { margin-top: 8px; color: #50535f; }
 .cierre-nota:empty { display: none; }
 .cierre dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px 20px; margin: 20px 0; padding: 16px 0; border-block: 1px solid #dfe0e6; }
@@ -55,7 +62,7 @@ h1, h2, h3 { text-wrap: balance; font-weight: 400; }
 .cierre-demo { font-size: 14px; color: #50535f; }
 .cierre-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .cierre-acciones > * { flex: 1 1 170px; min-height: 48px; display: grid; place-items: center; border-radius: 12px; font-weight: 650; text-decoration: none; }
-.cierre-acciones a { background: #2449f6; color: #fff; }
+.cierre-acciones a { background: var(--cierre-boton, #2449f6); color: #fff; }
 .cierre-acciones button { border: 1px solid #c9cbd4; }
 
 @keyframes fundir { to { opacity: 0; transform: scale(1.055); visibility: hidden; } }

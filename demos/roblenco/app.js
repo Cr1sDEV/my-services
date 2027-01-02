@@ -1,4 +1,4 @@
-import { mueble } from '../visor.js?v=1';
+import { mueble } from '../visor.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const { finish, pesos } = window.Demo;
@@ -56,10 +56,76 @@ function corte() {
     ['Costados', 2, H - 40, D],
     ['Divisiones', c - 1, H - 40, D - 12],
     ['Repisas', c * (f - 1), cw, D - 14],
-    ['Trasera', 1, W - 10, H - 10],
     ['Puertas', puertas, ch - 5, cw - 5],
     ['Frentes de cajón', cajones, cw - 5, Math.round(ch > 300 ? ch / 2 : ch) - 5],
+    ['Trasera', 1, W - 10, H - 10],
   ].filter((p) => p[1] > 0);
+}
+/* Reparte las piezas en tableros por franjas, de la más alta a la más baja.
+   La trasera va en lámina delgada, así que no ocupa tablero. */
+const TABLERO = [2500, 1830],
+  SIERRA = 4;
+const frontal = (n) => /Puertas|Frentes/.test(n);
+function repartir(piezas) {
+  const grupos = new Map();
+  piezas.forEach(([n, q, a, b], i) => {
+    if (n === 'Trasera') return;
+    const mat = frontal(n) ? estado.frente : estado.acabado;
+    if (!grupos.has(mat)) grupos.set(mat, []);
+    for (let k = 0; k < q; k++) grupos.get(mat).push({ i, w: Math.max(a, b), h: Math.min(a, b) });
+  });
+  const tableros = [];
+  for (const [mat, lista] of grupos) {
+    lista.sort((a, b) => b.h - a.h || b.w - a.w);
+    const propios = [];
+    for (const p of lista) {
+      let puesto;
+      for (const t of propios) {
+        const f = t.franjas.find((f) => p.h <= f.h && f.x + p.w <= TABLERO[0]);
+        if (f) puesto = [t, f];
+        else if (t.y + p.h <= TABLERO[1]) {
+          const nueva = { y: t.y, h: p.h, x: 0 };
+          t.franjas.push(nueva);
+          t.y += p.h + SIERRA;
+          puesto = [t, nueva];
+        }
+        if (puesto) break;
+      }
+      if (!puesto) {
+        const f = { y: 0, h: p.h, x: 0 },
+          t = { mat, franjas: [f], y: p.h + SIERRA, piezas: [] };
+        propios.push(t);
+        puesto = [t, f];
+      }
+      const [t, f] = puesto;
+      t.piezas.push({ ...p, x: f.x, y: f.y });
+      f.x += p.w + SIERRA;
+    }
+    tableros.push(...propios);
+  }
+  return tableros;
+}
+const letra = (i) => String.fromCharCode(65 + i);
+function dibujarCorte(piezas) {
+  const tableros = repartir(piezas);
+  const cuenta = {};
+  $('tableros').innerHTML = tableros
+    .map((t, k) => {
+      const a = acabados[t.mat];
+      // Los tableros chicos llevan la letra más grande para que se lea.
+      const letras = k ? 130 : 76;
+      cuenta[t.mat] = (cuenta[t.mat] || 0) + 1;
+      const cuerpos = t.piezas
+        .map((p) => {
+          return `<g data-i="${p.i}"><rect class="pieza" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="${a.color}"/><text style="font-size:${Math.min(letras, p.h * 0.7, p.w * 0.7).toFixed()}px" x="${p.x + p.w / 2}" y="${p.y + p.h / 2}" fill="${a.oscuro ? '#fff' : '#1c2622'}">${letra(p.i)}</text></g>`;
+        })
+        .join('');
+      return `<figure><figcaption>Tablero ${a.nombre.toLowerCase()}${cuenta[t.mat] > 1 ? ' ' + cuenta[t.mat] : ''}</figcaption><svg viewBox="-4 -4 2508 1838" role="img" aria-label="Tablero ${a.nombre.toLowerCase()} con ${t.piezas.length} piezas ubicadas"><rect class="base" width="2500" height="1830"/>${cuerpos}</svg></figure>`;
+    })
+    .join('');
+  const n = tableros.length;
+  const m2 = tableros.reduce((t, b) => t + b.piezas.reduce((s, p) => s + p.w * p.h, 0), 0) / 1e6;
+  $('resumen').innerHTML = `<b>${n} ${n === 1 ? 'tablero' : 'tableros'}</b> para ${m2.toLocaleString('es-CL', { maximumFractionDigits: 1 })} m² de piezas. El sobrante sirve para otro encargo.`;
 }
 function precio(piezas) {
   let total = 38000;
@@ -92,9 +158,10 @@ function actualizar() {
     .join('');
   if (foco) plano.querySelector(`[data-c='${foco}']`)?.focus();
   const piezas = corte();
-  $('piezas').innerHTML = piezas.map(([n, q, a, b]) => `<tr><td>${n}</td><td>${q}</td><td>${a.toLocaleString('es-CL')}</td><td>${b.toLocaleString('es-CL')}</td></tr>`).join('');
-  const m2 = piezas.reduce((t, [, q, a, b]) => t + (q * a * b) / 1e6, 0);
-  $('superficie').textContent = m2.toLocaleString('es-CL', { maximumFractionDigits: 1, minimumFractionDigits: 1 }) + ' m²';
+  $('piezas').innerHTML = piezas
+    .map(([n, q, a, b], i) => `<tr data-i="${i}" tabindex="0" class="${n === 'Trasera' ? 'aparte' : ''}"><td><i aria-hidden="true">${letra(i)}</i>${n}${n === 'Trasera' ? ' (lámina de 6 mm)' : ''}</td><td>${q}</td><td>${a.toLocaleString('es-CL')}</td><td>${b.toLocaleString('es-CL')}</td></tr>`)
+    .join('');
+  dibujarCorte(piezas);
   $('precio').textContent = pesos(precio(piezas));
   $('detalle').textContent = `${estado.ancho} × ${estado.alto} × ${estado.fondo} cm`;
   // Un solo armado por cuadro mientras se arrastra una medida.
@@ -138,19 +205,40 @@ $('taller').addEventListener('click', (e) => {
   } else if (b.dataset.p) dividir(b.dataset.p, Number(b.dataset.d));
   else if (b.dataset.c) cambiar(Number(b.dataset.c));
 });
-let abierto = false;
-$('abrir').onclick = () => {
-  abierto = !abierto;
-  $('abrir').setAttribute('aria-pressed', abierto);
-  $('abrir').textContent = abierto ? 'Cerrar puertas y cajones' : 'Abrir puertas y cajones';
-  visor?.abrir(abierto);
-};
+// Al pasar por una fila se ubica la pieza en el tablero.
+function ubicar(e) {
+  const fila = /leave|out/.test(e.type) ? null : e.target.closest('tr');
+  const i = fila && !fila.classList.contains('aparte') ? fila.dataset.i : null;
+  $('tableros').classList.toggle('elige', i !== null);
+  $('tableros').querySelectorAll('g').forEach((g) => g.classList.toggle('activa', g.dataset.i === i));
+}
+for (const n of ['pointerover', 'pointerleave', 'focusin', 'focusout']) $('piezas').addEventListener(n, ubicar);
+
+const vista = { abrir: false, desarmar: false, persona: false };
+const textos = { abrir: ['Abrir', 'Cerrar'], desarmar: ['Desarmar', 'Armar'], persona: ['Comparar tamaño', 'Quitar persona'] };
+function alternar(id, si = !vista[id]) {
+  vista[id] = si;
+  $(id).setAttribute('aria-pressed', si);
+  $(id).textContent = textos[id][Number(si)];
+  visor?.[id](si);
+  $('pista').textContent = vista.desarmar ? 'Así llegan las piezas del taller' : vista.persona ? 'La figura mide 170 cm' : 'Toca un módulo para cambiarlo';
+}
+for (const id in vista)
+  $(id).onclick = () => {
+    // Desarmado no se abren puertas ni cabe la figura.
+    if (id === 'desarmar') {
+      alternar('abrir', false);
+      alternar('persona', false);
+    } else if (vista.desarmar) alternar('desarmar', false);
+    alternar(id);
+  };
 $('taller').onsubmit = (e) => {
   e.preventDefault();
   const n = (t) => estado.celdas.filter((x) => x === t).length;
   finish({
     title: 'Tu mueble está medido',
-    note: 'El taller recibiría estas medidas y la lista de corte.',
+    note: 'El taller recibiría estas medidas y el plano de corte.',
+    image: visor?.foto(),
     rows: [
       ['Medidas', `${estado.ancho} × ${estado.alto} × ${estado.fondo} cm`],
       ['Módulos', `${n(A)} abiertos, ${n(P)} con puerta, ${n(C)} con cajón`],
@@ -166,6 +254,8 @@ document.fonts.load('650 58px Archivo').finally(() => {
     visor = mueble(document.querySelector('#visor canvas'), acabados, cambiar);
     visor.armar(estado);
   } catch {
+    // Sin 3D, esos botones no harían nada.
+    document.querySelector('.mandos').hidden = true;
     document.querySelector('#visor canvas').hidden = true;
   }
 });
